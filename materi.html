@@ -75,16 +75,11 @@
       }
     };
   </script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"></script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"></script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/firebase-config-DMOTfB5-.js"></script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"></script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/main-DJLc8q4W.js"></script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"></script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"></script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/auth-CviBMWfd.js"></script>
-  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/firebase-config-B3qLpz7U.css">
+  <script type="module" crossorigin src="/Ruang-Logika/assets/materi-CwK1i-NP.js"></script>
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-BSB4n4qB.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-Nu_i5ulm.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/ui-Du5wJiBW.js">
+  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-BPqYh8nd.css">
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
   
@@ -225,7 +220,22 @@
                   <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
                   <span>5. Kesimpulan &amp; Praktik</span>
                 </a>
+                <a href="#pengayaan" class="p-2 rounded-lg font-medium text-on-surface hover:bg-surface-container-high transition-colors flex items-center gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span>
+                  <span>&#9733; Pengayaan: Tree &amp; Graph</span>
+                </a>
               </nav>
+
+              <!-- Progres Membaca (diisi js/materi.js) -->
+              <div class="pt-2 border-t border-outline-variant/30 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between font-label-md text-[11px]">
+                  <span class="text-on-surface-variant font-semibold">Progres Membaca</span>
+                  <span id="materi-toc-progress-text" class="text-secondary font-bold">0/5 Bab</span>
+                </div>
+                <div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+                  <div id="materi-toc-progress-bar" class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 0%;"></div>
+                </div>
+              </div>
             </div>
 
             <!-- Mini Challenge Card (Stitch Style) -->
@@ -294,6 +304,149 @@
                     </p>
                   </div>
                 </div>
+              </div>
+
+              <!-- EMPAT PILAR BERPIKIR KOMPUTASIONAL (Modul 01 - dengan cek pemahaman interaktif) -->
+              <div id="bk-pilar" class="flex flex-col gap-3 pt-3 scroll-mt-20">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <h3 class="font-headline-md text-sm font-bold text-primary flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-secondary text-base">psychology</span>
+                    Empat Pilar Berpikir Komputasional
+                  </h3>
+                  <span id="bk-pilar-progress" class="font-label-md text-[10px] px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-bold">0/4 Pilar Dikuasai</span>
+                </div>
+                <p class="font-body-md text-xs sm:text-sm text-on-surface leading-relaxed">
+                  Sebelum memilih struktur data yang tepat, seorang pemrogram memakai empat cara berpikir berikut untuk memahami masalah. Baca setiap pilar, lalu jawab <strong>cek pemahaman</strong> singkatnya. Jawaban benar langsung tercatat di Peta Belajar (Pos 01).
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2.5" data-check-card="ct1" data-correct="b" data-why="Dekomposisi berarti memecah satu masalah besar menjadi sub-masalah kecil yang bisa dikerjakan satu per satu." data-hint="Cari pilihan yang memecah satu tugas besar menjadi beberapa tugas kecil.">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-8 h-8 rounded-lg bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-lg">call_split</span>
+                      </span>
+                      <h4 class="font-headline-md text-xs sm:text-sm font-bold text-primary">1. Dekomposisi</h4>
+                    </div>
+                    <span data-check-badge class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold shrink-0">BELUM DICEK</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Memecah masalah besar dan rumit menjadi bagian-bagian kecil yang lebih mudah diselesaikan satu per satu.</p>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface leading-relaxed"><strong>Contoh:</strong> Membuat sistem antrean kantin dipecah menjadi: mencatat siswa yang datang, menentukan urutan, melayani, lalu mencatat siswa yang sudah dilayani.</p>
+                  <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-2">
+                    <span class="font-headline-md text-[11px] sm:text-xs font-bold text-primary flex items-start gap-1.5">
+                      <span class="material-symbols-outlined text-sm text-tertiary-fixed-dim">help</span>
+                      <span>Cek Pemahaman: Kegiatan manakah yang termasuk dekomposisi?</span>
+                    </span>
+                    <div class="flex flex-col gap-1.5">
+                      <button type="button" data-option="a" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">A. Langsung menulis program tanpa merencanakan langkah apa pun</button>
+                      <button type="button" data-option="b" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">B. Memecah tugas &quot;sistem antrean kantin&quot; menjadi mencatat kedatangan, mengurutkan, dan melayani siswa</button>
+                      <button type="button" data-option="c" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">C. Menghafal definisi antrean kata per kata</button>
+                    </div>
+                    <p data-check-feedback class="hidden font-label-md text-[11px] px-2.5 py-1.5 rounded-lg leading-snug"></p>
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2.5" data-check-card="ct2" data-correct="b" data-why="Ketiganya berpola LIFO (Last In, First Out) — pola yang sama dengan struktur data Stack." data-hint="Ingat piring yang paling atas: piring itu yang terakhir ditaruh.">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-8 h-8 rounded-lg bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-lg">pattern</span>
+                      </span>
+                      <h4 class="font-headline-md text-xs sm:text-sm font-bold text-primary">2. Pengenalan Pola</h4>
+                    </div>
+                    <span data-check-badge class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold shrink-0">BELUM DICEK</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Menemukan kesamaan atau pola berulang dari beberapa masalah agar solusi yang sama dapat dipakai kembali.</p>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface leading-relaxed"><strong>Contoh:</strong> Fitur Undo, tombol Back browser, dan tumpukan piring memiliki pola sama: yang terakhir masuk diambil paling dulu.</p>
+                  <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-2">
+                    <span class="font-headline-md text-[11px] sm:text-xs font-bold text-primary flex items-start gap-1.5">
+                      <span class="material-symbols-outlined text-sm text-tertiary-fixed-dim">help</span>
+                      <span>Cek Pemahaman: Pola apa yang sama pada tumpukan piring, tombol Back browser, dan fitur Undo?</span>
+                    </span>
+                    <div class="flex flex-col gap-1.5">
+                      <button type="button" data-option="a" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">A. Yang pertama masuk keluar paling dulu</button>
+                      <button type="button" data-option="b" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">B. Yang terakhir masuk keluar paling dulu</button>
+                      <button type="button" data-option="c" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">C. Urutan keluar selalu acak</button>
+                    </div>
+                    <p data-check-feedback class="hidden font-label-md text-[11px] px-2.5 py-1.5 rounded-lg leading-snug"></p>
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2.5" data-check-card="ct3" data-correct="b" data-why="Abstraksi menyaring detail: yang menentukan siapa dilayani lebih dulu hanyalah urutan kedatangan." data-hint="Informasi mana yang menentukan siapa yang dilayani lebih dulu?">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-8 h-8 rounded-lg bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-lg">filter_alt</span>
+                      </span>
+                      <h4 class="font-headline-md text-xs sm:text-sm font-bold text-primary">3. Abstraksi</h4>
+                    </div>
+                    <span data-check-badge class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold shrink-0">BELUM DICEK</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Memusatkan perhatian pada informasi yang penting dan mengabaikan detail yang tidak memengaruhi penyelesaian masalah.</p>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface leading-relaxed"><strong>Contoh:</strong> Untuk memodelkan antrean, yang penting hanyalah urutan kedatangan; warna baju atau tinggi badan siswa tidak perlu disimpan.</p>
+                  <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-2">
+                    <span class="font-headline-md text-[11px] sm:text-xs font-bold text-primary flex items-start gap-1.5">
+                      <span class="material-symbols-outlined text-sm text-tertiary-fixed-dim">help</span>
+                      <span>Cek Pemahaman: Saat memodelkan antrean loket bioskop, informasi mana yang PALING penting disimpan?</span>
+                    </span>
+                    <div class="flex flex-col gap-1.5">
+                      <button type="button" data-option="a" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">A. Warna tiket yang dipegang penonton</button>
+                      <button type="button" data-option="b" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">B. Urutan kedatangan setiap penonton</button>
+                      <button type="button" data-option="c" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">C. Tinggi badan penonton</button>
+                    </div>
+                    <p data-check-feedback class="hidden font-label-md text-[11px] px-2.5 py-1.5 rounded-lg leading-snug"></p>
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2.5" data-check-card="ct4" data-correct="b" data-why="DEQUEUE selalu mengambil elemen di FRONT, yaitu siswa yang datang paling awal (FIFO)." data-hint="Perhatikan perintah DEQUEUE() dari FRONT pada pseudocode.">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-8 h-8 rounded-lg bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-lg">account_tree</span>
+                      </span>
+                      <h4 class="font-headline-md text-xs sm:text-sm font-bold text-primary">4. Algoritma &amp; Pseudocode</h4>
+                    </div>
+                    <span data-check-badge class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold shrink-0">BELUM DICEK</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Menyusun langkah-langkah penyelesaian yang runtut, jelas, dan berhingga. Langkah ini dapat ditulis sebagai pseudocode sebelum diubah menjadi program.</p>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface leading-relaxed"><strong>Contoh:</strong> Pseudocode antrean kantin di bawah ini: siswa masuk lewat REAR, lalu dilayani dari FRONT.</p>
+                  <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex flex-col gap-2">
+                    <span class="font-headline-md text-[11px] sm:text-xs font-bold text-primary flex items-start gap-1.5">
+                      <span class="material-symbols-outlined text-sm text-tertiary-fixed-dim">help</span>
+                      <span>Cek Pemahaman: Pada pseudocode antrean kantin di bawah, siswa mana yang pertama kali dilayani?</span>
+                    </span>
+                    <div class="flex flex-col gap-1.5">
+                      <button type="button" data-option="a" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">A. Siswa yang datang paling akhir</button>
+                      <button type="button" data-option="b" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">B. Siswa yang datang paling awal</button>
+                      <button type="button" data-option="c" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-low hover:border-secondary/60 hover:bg-surface-container text-[11px] sm:text-xs text-on-surface transition cursor-pointer">C. Siswa yang dipilih secara acak oleh kasir</button>
+                    </div>
+                    <p data-check-feedback class="hidden font-label-md text-[11px] px-2.5 py-1.5 rounded-lg leading-snug"></p>
+                  </div>
+                </div>
+                </div>
+
+                <!-- Contoh Pseudocode -->
+                <div class="p-4 rounded-xl bg-primary text-on-primary font-code-block text-xs flex flex-col gap-1 shadow-sm">
+                  <div class="flex items-center justify-between text-on-primary-container border-b border-primary-container/60 pb-1.5 mb-1">
+                    <span class="text-[11px]">Pseudocode: Layanan Antrean Kantin</span>
+                    <span class="text-[10px] text-tertiary-fixed-dim">Algoritma Standar</span>
+                  </div>
+                  <div class="text-[11px] text-on-primary-container font-mono whitespace-pre">1  MULAI</div>
+                  <div class="text-[11px] text-on-primary-container font-mono whitespace-pre">2    antrean &larr; kosong</div>
+                  <div class="text-[11px] text-on-primary-container font-mono whitespace-pre">3    SELAMA ada siswa datang:</div>
+                  <div class="text-[11px] text-tertiary-fixed font-bold font-mono whitespace-pre">4      ENQUEUE(siswa)  // masuk dari REAR</div>
+                  <div class="text-[11px] text-on-primary-container font-mono whitespace-pre">5    SELAMA antrean tidak kosong:</div>
+                  <div class="text-[11px] text-tertiary-fixed font-bold font-mono whitespace-pre">6      siswa &larr; DEQUEUE()  // keluar dari FRONT</div>
+                  <div class="text-[11px] text-on-primary-container font-mono whitespace-pre">7      layani(siswa)</div>
+                  <div class="text-[11px] text-on-primary-container font-mono whitespace-pre">8  SELESAI</div>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 mt-1 border-t border-outline-variant/30">
+                <span data-bab-status="bab1" class="font-label-md text-[11px] text-on-surface-variant flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-sm text-secondary">menu_book</span>
+                  <span>Sudah selesai membaca bab ini? Tandai agar progresmu tercatat.</span>
+                </span>
+                <button type="button" data-mark-bab="bab1" class="px-4 py-2 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold shadow-sm hover:bg-secondary/90 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">task_alt</span>
+                  <span>Tandai Selesai Dibaca</span>
+                </button>
               </div>
             </section>
 
@@ -390,6 +543,17 @@
                 <li><strong>Fitur Undo/Redo:</strong> Riwayat pengetikan disimpan dalam tumpukan aksi agar dapat dibatalkan sewaktu-waktu.</li>
                 <li><strong>Call Stack Fungsi Komputer:</strong> Menelusuri urutan pemanggilan fungsi dan proses rekursif di dalam memori RAM komputer.</li>
               </ul>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 mt-1 border-t border-outline-variant/30">
+                <span data-bab-status="bab2" class="font-label-md text-[11px] text-on-surface-variant flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-sm text-secondary">menu_book</span>
+                  <span>Sudah selesai membaca bab ini? Tandai agar progresmu tercatat.</span>
+                </span>
+                <button type="button" data-mark-bab="bab2" class="px-4 py-2 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold shadow-sm hover:bg-secondary/90 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">task_alt</span>
+                  <span>Tandai Selesai Dibaca</span>
+                </button>
+              </div>
             </section>
 
             <!-- BAB 3: QUEUE -->
@@ -489,6 +653,17 @@
                 <li><strong>Penjadwalan CPU (CPU Task Queue):</strong> Prosesor memproses tugas aplikasi menggunakan algoritma First Come First Served (FCFS) atau Round Robin berbasis antrean.</li>
                 <li><strong>Antrean Pesan Server (Message Broker):</strong> Memastikan pesan chat tidak hilang saat trafik pengguna sedang melonjak tinggi.</li>
               </ul>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 mt-1 border-t border-outline-variant/30">
+                <span data-bab-status="bab3" class="font-label-md text-[11px] text-on-surface-variant flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-sm text-secondary">menu_book</span>
+                  <span>Sudah selesai membaca bab ini? Tandai agar progresmu tercatat.</span>
+                </span>
+                <button type="button" data-mark-bab="bab3" class="px-4 py-2 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold shadow-sm hover:bg-secondary/90 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">task_alt</span>
+                  <span>Tandai Selesai Dibaca</span>
+                </button>
+              </div>
             </section>
 
             <!-- BAB 4: TABEL KOMPARASI -->
@@ -547,6 +722,17 @@
                   </tbody>
                 </table>
               </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 mt-1 border-t border-outline-variant/30">
+                <span data-bab-status="bab4" class="font-label-md text-[11px] text-on-surface-variant flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-sm text-secondary">menu_book</span>
+                  <span>Sudah selesai membaca bab ini? Tandai agar progresmu tercatat.</span>
+                </span>
+                <button type="button" data-mark-bab="bab4" class="px-4 py-2 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold shadow-sm hover:bg-secondary/90 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">task_alt</span>
+                  <span>Tandai Selesai Dibaca</span>
+                </button>
+              </div>
             </section>
 
             <!-- BAB 5: KESIMPULAN & AKSI LANJUT -->
@@ -572,6 +758,113 @@
                   <span class="material-symbols-outlined text-base">emoji_events</span>
                   <span>Arena Tantangan</span>
                 </a>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 mt-1 border-t border-white/10">
+                <span data-bab-status="bab5" class="font-label-md text-[11px] text-on-primary-container flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-sm text-tertiary-fixed-dim">menu_book</span>
+                  <span>Sudah selesai membaca bab ini? Tandai agar progresmu tercatat.</span>
+                </span>
+                <button type="button" data-mark-bab="bab5" data-dark="1" class="px-4 py-2 rounded-lg bg-tertiary-fixed-dim text-on-tertiary-fixed font-headline-md text-xs font-bold shadow-sm hover:brightness-105 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">task_alt</span>
+                  <span>Tandai Selesai Dibaca</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- PENGAYAAN: TREE & GRAPH (Modul 04 - terbuka setelah Modul 2 & 3 tuntas) -->
+            <section id="pengayaan" class="relative bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-4 scroll-mt-20 overflow-hidden">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <span class="font-label-md text-xs font-bold text-on-tertiary-fixed bg-tertiary-fixed px-2.5 py-0.5 rounded-full">
+                    PENGAYAAN &bull; MODUL 04
+                  </span>
+                  <span class="font-label-md text-xs text-on-surface-variant font-semibold">Struktur Data Non-Linear</span>
+                </div>
+                <span id="pengayaan-progress" class="font-label-md text-[10px] px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold">0/2 Topik</span>
+              </div>
+
+              <h2 class="font-headline-lg text-lg sm:text-xl font-bold text-primary">
+                Tree &amp; Graph: Struktur Hierarki &amp; Jejaring
+              </h2>
+
+              <!-- Lapisan Kunci (disembunyikan otomatis setelah Modul 2 & 3 tuntas) -->
+              <div id="pengayaan-lock" class="hidden p-4 rounded-xl bg-surface-container-low border-2 border-dashed border-outline-variant/70 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-xl">lock</span>
+                </div>
+                <div class="flex flex-col flex-1 gap-1">
+                  <span class="font-headline-md text-xs sm:text-sm font-bold text-primary">Materi pengayaan masih terkunci</span>
+                  <span id="pengayaan-lock-text" class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant">Selesaikan Modul 2 (Stack) dan Modul 3 (Queue) untuk membuka materi Tree &amp; Graph.</span>
+                </div>
+                <a href="peta-belajar.html" class="px-3.5 py-2 rounded-lg bg-primary text-on-primary font-headline-md text-xs font-bold hover:bg-primary-container transition shrink-0">Lihat Peta Belajar</a>
+              </div>
+
+              <div id="pengayaan-content" class="flex flex-col gap-4">
+                <!-- Tree -->
+                <h3 class="font-headline-md text-sm font-bold text-primary flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-secondary text-base">account_tree</span>
+                  Tree (Pohon): Struktur Bertingkat
+                </h3>
+                <p class="font-body-md text-xs sm:text-sm text-on-surface leading-relaxed">
+                  Berbeda dengan Stack dan Queue yang lurus berurutan, <strong>Tree</strong> menyusun data secara bertingkat. Elemen paling atas disebut <strong>ROOT</strong> (akar), elemen yang memiliki cabang disebut <strong>NODE</strong> (simpul), dan elemen paling ujung yang tidak memiliki cabang lagi disebut <strong>LEAF</strong> (daun). Contoh paling dekat adalah susunan folder di komputermu.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div class="p-4 rounded-xl bg-primary-container text-on-primary-container border border-outline-variant/40 font-code-block text-[11px] sm:text-xs flex flex-col gap-1 leading-relaxed">
+                    <span class="font-label-md text-xs text-tertiary-fixed-dim font-bold mb-1">Hierarki Folder Komputer</span>
+                    <span>📁 C:\ <span class="text-tertiary-fixed-dim font-bold">[ROOT]</span></span>
+                    <span>&nbsp;├─ 📁 Dokumen <span class="text-secondary-container font-bold">[NODE]</span></span>
+                    <span>&nbsp;│&nbsp;&nbsp;├─ 📄 Tugas-Informatika.docx <span class="text-white font-bold">[LEAF]</span></span>
+                    <span>&nbsp;│&nbsp;&nbsp;└─ 🖼️ Foto-Kelas.png <span class="text-white font-bold">[LEAF]</span></span>
+                    <span>&nbsp;└─ 📁 Program <span class="text-secondary-container font-bold">[NODE]</span></span>
+                    <span>&nbsp;&nbsp;&nbsp;&nbsp;└─ ⚙️ ruang-logika.exe <span class="text-white font-bold">[LEAF]</span></span>
+                  </div>
+                  <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2.5" data-check-card="tree" data-correct="c" data-why="Tugas-Informatika.docx tidak memiliki cabang lagi, sehingga disebut LEAF (daun). C:\ adalah ROOT dan Dokumen adalah NODE." data-hint="LEAF adalah elemen paling ujung yang tidak punya cabang di bawahnya.">
+                    <div class="flex items-center justify-between gap-2">
+                      <h4 class="font-headline-md text-xs sm:text-sm font-bold text-primary">Cek Pemahaman Tree</h4>
+                      <span data-check-badge class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold shrink-0">BELUM DICEK</span>
+                    </div>
+                    <span class="font-body-sm text-[11px] sm:text-xs text-on-surface">Pada hierarki folder di samping, manakah yang termasuk <strong>LEAF</strong>?</span>
+                    <div class="flex flex-col gap-1.5">
+                      <button type="button" data-option="a" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-lowest hover:border-secondary/60 text-[11px] sm:text-xs text-on-surface transition cursor-pointer">A. C:\</button>
+                      <button type="button" data-option="b" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-lowest hover:border-secondary/60 text-[11px] sm:text-xs text-on-surface transition cursor-pointer">B. Dokumen</button>
+                      <button type="button" data-option="c" class="check-option text-left px-3 py-2 rounded-lg border border-outline-variant/40 bg-surface-container-lowest hover:border-secondary/60 text-[11px] sm:text-xs text-on-surface transition cursor-pointer">C. Tugas-Informatika.docx</button>
+                    </div>
+                    <p data-check-feedback class="hidden font-label-md text-[11px] px-2.5 py-1.5 rounded-lg leading-snug"></p>
+                  </div>
+                </div>
+
+                <!-- Graph -->
+                <h3 class="font-headline-md text-sm font-bold text-primary flex items-center gap-1.5 mt-2">
+                  <span class="material-symbols-outlined text-secondary text-base">hub</span>
+                  Graph (Graf): Jejaring Rute Terpendek
+                </h3>
+                <p class="font-body-md text-xs sm:text-sm text-on-surface leading-relaxed">
+                  <strong>Graph</strong> terdiri atas <strong>simpul (vertex)</strong> yang dihubungkan oleh <strong>sisi (edge)</strong>. Setiap sisi dapat memiliki <strong>bobot</strong>, misalnya jarak dalam kilometer. Aplikasi peta digital memakai graf untuk mencari rute pengiriman paket paling pendek.
+                </p>
+                <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-3" data-graph-card>
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-center gap-1.5">
+                      <span class="material-symbols-outlined text-tertiary-fixed-dim text-base">local_shipping</span>
+                      Simulasi: Antar paket dari Sekolah ke Kantor Pos lewat rute terpendek
+                    </span>
+                    <span id="graph-check-badge" class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold">BELUM SELESAI</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant">Klik simpul satu per satu mulai dari <strong>Sekolah</strong> mengikuti garis yang terhubung. Klik simpul terakhir lagi untuk membatalkan langkah.</p>
+                  <div class="w-full overflow-x-auto">
+                    <svg id="graph-route-svg" viewBox="0 0 420 260" class="w-full min-w-[320px] max-w-2xl mx-auto h-auto select-none" role="img" aria-label="Graf rute pengiriman paket"></svg>
+                  </div>
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="font-label-md text-[11px] sm:text-xs bg-surface-container-lowest px-3 py-2 rounded-lg border border-outline-variant/30 text-on-surface-variant">
+                      Rute: <strong id="graph-route-text" class="text-primary">Sekolah</strong> &bull; Total: <strong id="graph-route-total" class="text-secondary">0 km</strong>
+                    </div>
+                    <button type="button" id="btn-graph-reset" class="px-3.5 py-2 rounded-lg bg-surface-container-high text-on-surface font-headline-md text-xs font-semibold hover:bg-surface-container-highest transition flex items-center justify-center gap-1.5 cursor-pointer">
+                      <span class="material-symbols-outlined text-sm">restart_alt</span>
+                      <span>Ulangi Rute</span>
+                    </button>
+                  </div>
+                  <p id="graph-feedback" class="hidden font-label-md text-[11px] px-2.5 py-1.5 rounded-lg leading-snug"></p>
+                </div>
               </div>
             </section>
 

@@ -88,13 +88,10 @@
       }
     };
   </script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"></script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"></script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/firebase-config-DMOTfB5-.js"></script>
-  <script type="module" crossorigin src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"></script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/main-DJLc8q4W.js"></script>
-  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/firebase-config-B3qLpz7U.css">
+  <script type="module" crossorigin src="/Ruang-Logika/assets/main-C5lafgEi.js"></script>
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-BSB4n4qB.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-Nu_i5ulm.js">
+  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-BPqYh8nd.css">
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
   
@@ -169,9 +166,9 @@
             <div class="flex flex-col">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-headline-md text-sm sm:text-base font-bold text-primary">Target Belajar Pekan Ini: Tembus 1.000 XP!</span>
-                <span class="font-label-md text-xs px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-semibold">Streak 5 Hari 🔥</span>
+                <span id="home-streak-chip" class="font-label-md text-xs px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-semibold">Streak 5 Hari 🔥</span>
               </div>
-              <span class="font-body-sm text-xs sm:text-sm text-on-surface-variant">Selesaikan 2 latihan Stack hari ini untuk menjaga api belajar tetap menyala.</span>
+              <span id="home-next-step" class="font-body-sm text-xs sm:text-sm text-on-surface-variant">Selesaikan 2 latihan Stack hari ini untuk menjaga api belajar tetap menyala.</span>
             </div>
           </div>
 
@@ -179,10 +176,10 @@
             <div class="flex flex-col gap-1 min-w-[180px] sm:min-w-[220px]">
               <div class="flex justify-between items-center text-xs font-label-md">
                 <span class="text-on-surface-variant">Progres Pekan Ini</span>
-                <span class="font-bold text-secondary">850 / 1.000 XP (85%)</span>
+                <span id="home-weekly-text" class="font-bold text-secondary">850 / 1.000 XP (85%)</span>
               </div>
               <div class="w-full h-2.5 bg-surface-container rounded-full overflow-hidden">
-                <div class="h-full bg-secondary rounded-full transition-all duration-700 ease-out" style="width: 85%;"></div>
+                <div id="home-weekly-bar" class="h-full bg-secondary rounded-full transition-all duration-700 ease-out" style="width: 85%;"></div>
               </div>
             </div>
             <a href="tantangan.html" class="px-4 py-2 bg-primary text-on-primary rounded-lg font-headline-md text-xs sm:text-sm hover:bg-primary-container transition-all flex items-center gap-1 shadow-sm flex-shrink-0">
@@ -364,8 +361,8 @@
           </a>
         </div>
 
-        <!-- 4 Modul Cards Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 4 Modul Cards Grid (dirender ulang oleh js/beranda.js sesuai progres nyata) -->
+        <div id="home-modules-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <!-- Modul 1: Selesai 100% -->
           <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group border border-outline-variant/30">
             <div class="flex flex-col gap-2.5">
@@ -538,14 +535,14 @@
                 <span class="font-label-md text-[10px] bg-secondary/20 text-secondary-container px-2 py-0.5 rounded font-bold">Tantangan Harian</span>
               </div>
               <div class="flex flex-col gap-2">
-                <div class="p-2.5 rounded-lg bg-primary-container/50 flex items-start gap-2.5">
+                <div data-href="tantangan.html#section-case3" class="p-2.5 rounded-lg bg-primary-container/50 flex items-start gap-2.5">
                   <span class="material-symbols-outlined text-tertiary-fixed-dim text-lg mt-0.5">help</span>
                   <div class="flex flex-col">
                     <span class="font-headline-md text-xs font-bold text-on-primary">Kasus: Pemeriksaan Kurung Seimbang</span>
                     <span class="font-body-sm text-[11px] text-on-primary-container">Bagaimana compiler mendeteksi tanda kurung tutup tanpa kurung buka menggunakan struktur Stack?</span>
                   </div>
                 </div>
-                <div class="p-2.5 rounded-lg bg-primary-container/50 flex items-start gap-2.5">
+                <div data-href="tantangan.html#section-case4" class="p-2.5 rounded-lg bg-primary-container/50 flex items-start gap-2.5">
                   <span class="material-symbols-outlined text-secondary text-lg mt-0.5">verified_user</span>
                   <div class="flex flex-col">
                     <span class="font-headline-md text-xs font-bold text-on-primary">Kasus: Sistem Antrean Loket Tiket Bioskop</span>

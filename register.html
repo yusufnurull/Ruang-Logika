@@ -64,10 +64,9 @@
       }
     };
   </script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/register-CJFEpzIn.js"></script>
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/firebase-config-DMOTfB5-.js">
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-CviBMWfd.js">
-  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/firebase-config-B3qLpz7U.css">
+  <script type="module" crossorigin src="/Ruang-Logika/assets/register-044xWgIH.js"></script>
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-BSB4n4qB.js">
+  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-BPqYh8nd.css">
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex items-center justify-center p-3 sm:p-6">
   <div class="w-full max-w-6xl flex flex-col shadow-2xl overflow-hidden rounded-2xl bg-surface-container-lowest border border-outline-variant/30 auth-card-container">
@@ -220,6 +219,34 @@
                   <option value="admin">Administrator Laboratorium</option>
                 </select>
               </div>
+            </div>
+
+            <!-- Kelas (khusus Siswa) -->
+            <div id="kelasField" class="flex flex-col gap-1">
+              <label for="kelasSelect" class="font-body-sm text-xs font-bold text-on-surface">Kelas</label>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3 text-outline text-lg pointer-events-none">school</span>
+                <select id="kelasSelect" class="w-full pl-9 pr-3 py-2 bg-surface-container-low focus:bg-surface-container-lowest rounded-lg text-on-surface font-body-sm text-sm border border-outline-variant/50 focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all cursor-pointer">
+                  <option value="Kelas X-1" selected>Kelas X-1</option>
+                  <option value="Kelas X-2">Kelas X-2</option>
+                  <option value="Kelas X-3">Kelas X-3</option>
+                  <option value="Kelas X-4">Kelas X-4</option>
+                  <option value="Kelas X-5">Kelas X-5</option>
+                  <option value="Kelas X-6">Kelas X-6</option>
+                  <option value="Kelas X-7">Kelas X-7</option>
+                  <option value="Kelas X-8">Kelas X-8</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Kode Akses (khusus Guru & Admin) -->
+            <div id="accessCodeField" class="hidden flex-col gap-1">
+              <label for="accessCodeInput" class="font-body-sm text-xs font-bold text-on-surface">Kode Akses Pendaftaran</label>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3 text-outline text-lg pointer-events-none">key</span>
+                <input type="text" id="accessCodeInput" autocomplete="off" placeholder="Minta kode kepada admin laboratorium" class="w-full pl-9 pr-3 py-2 bg-surface-container-low focus:bg-surface-container-lowest rounded-lg text-on-surface font-body-sm text-sm border border-outline-variant/50 focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all uppercase"/>
+              </div>
+              <span class="font-label-md text-[10px] text-on-surface-variant">Akun guru/admin memerlukan kode akses agar nilai siswa tetap aman.</span>
             </div>
 
             <!-- Password Field -->

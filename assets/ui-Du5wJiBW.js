@@ -1,0 +1,25 @@
+import{_ as e}from"./auth-BSB4n4qB.js";function t(e,t=!0){if(!e)return`-`;let n=new Date(e);return isNaN(n.getTime())?`-`:n.toLocaleDateString(`id-ID`,{day:`numeric`,month:`short`,...t?{year:`numeric`}:{},hour:`2-digit`,minute:`2-digit`})}function n(e,t,n=`application/json`){let r=new Blob([t],{type:`${n};charset=utf-8`}),i=URL.createObjectURL(r),a=document.createElement(`a`);a.href=i,a.download=e,document.body.appendChild(a),a.click(),setTimeout(()=>{URL.revokeObjectURL(i),a.remove()},500)}function r(){return new Promise((e,t)=>{let n=document.createElement(`input`);n.type=`file`,n.accept=`.json,application/json`,n.onchange=()=>{let r=n.files&&n.files[0];if(!r)return e(null);let i=new FileReader;i.onload=()=>{try{e(JSON.parse(String(i.result)))}catch{t(Error(`Berkas JSON tidak dapat dibaca.`))}},i.onerror=()=>t(Error(`Berkas tidak dapat dibuka.`)),i.readAsText(r)},n.click()})}function i(e){return e.map(e=>e.map(e=>{let t=e==null?``:String(e);return/[",;\n]/.test(t)?`"${t.replace(/"/g,`""`)}"`:t}).join(`;`)).join(`\r
+`)}function a(t){let{title:n,icon:r=`info`,message:i=``,bodyHtml:a=``,fields:o=[],confirmText:s=`Simpan`,cancelText:c=`Batal`,danger:l=!1,wide:u=!1,validate:d=null}=t;return new Promise(t=>{let f=document.createElement(`div`);f.className=`fixed inset-0 z-[60] bg-primary/70 backdrop-blur-sm flex items-center justify-center p-4`,f.setAttribute(`role`,`dialog`),f.setAttribute(`aria-modal`,`true`);let p=o.map(t=>{let n=`rl-modal-${t.name}`,r=t.required?`required`:``,i;return i=t.type===`select`?`<select id="${n}" name="${t.name}" class="w-full px-3 py-2 bg-surface-container-low rounded-lg text-on-surface text-sm border border-outline-variant/50">
+          ${(t.options||[]).map(n=>`<option value="${e(n.value)}" ${String(n.value)===String(t.value)?`selected`:``}>${e(n.label)}</option>`).join(``)}
+        </select>`:t.type===`textarea`?`<textarea id="${n}" name="${t.name}" rows="${t.rows||3}" ${r} placeholder="${e(t.placeholder||``)}" class="w-full px-3 py-2 bg-surface-container-low rounded-lg text-on-surface text-sm border border-outline-variant/50">${e(t.value||``)}</textarea>`:`<input id="${n}" name="${t.name}" type="${t.type||`text`}" ${r} value="${e(t.value||``)}" placeholder="${e(t.placeholder||``)}" class="w-full px-3 py-2 bg-surface-container-low rounded-lg text-on-surface text-sm border border-outline-variant/50"/>`,`<label class="flex flex-col gap-1 text-left">
+        <span class="font-body-sm text-xs font-bold text-on-surface">${e(t.label)}</span>
+        ${i}
+        ${t.hint?`<span class="font-label-md text-[10px] text-on-surface-variant">${e(t.hint)}</span>`:``}
+      </label>`}).join(``);f.innerHTML=`
+      <form class="w-full ${u?`max-w-2xl`:`max-w-md`} max-h-[90vh] overflow-y-auto bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/40 p-6 flex flex-col gap-4 toast-animate-in" novalidate>
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl ${l?`bg-error text-on-error`:`bg-secondary text-on-secondary`} flex items-center justify-center shrink-0 shadow-sm">
+            <span class="material-symbols-outlined text-2xl">${e(r)}</span>
+          </div>
+          <h3 class="font-headline-md text-base sm:text-lg font-bold text-primary leading-snug">${e(n)}</h3>
+        </div>
+        ${i?`<p class="font-body-sm text-xs sm:text-sm text-on-surface-variant leading-relaxed">${e(i)}</p>`:``}
+        ${a}
+        ${o.length?`<div class="flex flex-col gap-3">${p}</div>`:``}
+        <p data-modal-error class="hidden font-label-md text-[11px] text-error bg-error-container/50 px-3 py-2 rounded-lg"></p>
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+          ${c?`<button type="button" data-modal-cancel class="px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface font-headline-md text-xs sm:text-sm font-semibold hover:bg-surface-container-highest transition cursor-pointer">${e(c)}</button>`:``}
+          <button type="submit" class="px-5 py-2.5 rounded-xl ${l?`bg-error text-on-error hover:bg-error/90`:`bg-secondary text-on-secondary hover:bg-secondary/90`} font-headline-md text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">${e(s)}</button>
+        </div>
+      </form>
+    `;let m=f.querySelector(`form`),h=f.querySelector(`[data-modal-error]`);function g(e){document.removeEventListener(`keydown`,_),f.remove(),t(e)}function _(e){e.key===`Escape`&&g(null)}m.addEventListener(`submit`,e=>{e.preventDefault();let t={};o.forEach(e=>{let n=m.querySelector(`[name="${e.name}"]`);t[e.name]=n?n.value:``});let n=o.find(e=>e.required&&!String(t[e.name]||``).trim()),r=n?`Kolom "${n.label}" wajib diisi.`:d?d(t):null;r?(h.textContent=r,h.classList.remove(`hidden`)):g(t)});let v=f.querySelector(`[data-modal-cancel]`);v&&v.addEventListener(`click`,()=>g(null)),f.addEventListener(`click`,e=>{e.target===f&&g(null)}),document.addEventListener(`keydown`,_),document.body.appendChild(f);let y=m.querySelector(`input, select, textarea, button[type=submit]`);y&&setTimeout(()=>y.focus(),30)})}export{i as a,r as i,t as n,a as r,n as t};
