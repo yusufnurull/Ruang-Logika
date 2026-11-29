@@ -446,3 +446,9 @@ pre,
     print-color-adjust: exact;
   }
 }
+
+/* Kolom input berikon (login & daftar): ruang kiri/kanan dari kelas pl-9 / pr-10
+   harus menang atas padding umum input di atas, agar teks tidak tertimpa ikon. */
+input.pl-9,
+select.pl-9 { padding-left: 2.25rem; }
+input.pr-10 { padding-right: 2.5rem; }

@@ -93,14 +93,18 @@ export function initSessionCheck() {
 
     // Render Dropdown / Profil di Header
     if (headerAuthContainer) {
-      const firstName = userData.namaLengkap ? userData.namaLengkap.split(" ")[0] : "Siswa";
+      const plainName = (userData.namaLengkap || "Siswa").replace(/^(Bpk\.?|Ibu|Bu|Pak)\s+/i, "").trim();
+      const firstName = plainName.split(/\s+/)[0] || "Siswa";
       const roleLabel = userData.role === 'guru' ? 'Guru' : userData.role === 'admin' ? 'Admin' : (userData.kelas || 'Siswa X').replace('Kelas ', 'Siswa ');
       const dashboardUrl = dashboardUrlFor(userData.role);
+      const initials = plainName.replace(/,.*$/, "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "RL";
 
       headerAuthContainer.innerHTML = `
         <div class="profile-dropdown-wrapper relative" id="user-profile-menu-container">
           <button id="user-profile-menu-btn" type="button" aria-expanded="false" aria-haspopup="true" class="flex items-center gap-2 p-1 sm:p-1.5 rounded-xl hover:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-secondary/50 transition cursor-pointer">
-            <img class="w-8 h-8 rounded-full object-cover ring-2 ring-secondary/50 shadow-xs pointer-events-none" src="${userData.avatarUrl || 'https://lh3.googleusercontent.com/aida-public/AB6AXuCp5yoZ9-DFdkNzCm73mXsTzRLeADM0-hPTv2h5pgW0AaUfvOZzxN0jbkvq8NzswMk3vfIL-uklAVPFCJQUiapbhNmG9w3-UVxd_vxMVdAMSf7qcQ0JlFr0U6hPCCknQWky8yE9RhAwYkdZA7MOhi7DVvqqL4CpJnklC1ywkq4KZJkj00oxj07bSxUL9aA6r8Cl5-jX6703sSTfy0CgbGPznbCJESzILrCtZvnkeGwTVPlPlGxYbYAN'}" alt="Foto Profil"/>
+            ${userData.avatarUrl
+              ? `<img class="w-8 h-8 rounded-full object-cover ring-2 ring-secondary/50 shadow-xs pointer-events-none" src="${escapeHtml(userData.avatarUrl)}" alt="Foto Profil"/>`
+              : `<span class="w-8 h-8 rounded-full bg-secondary text-on-secondary ring-2 ring-secondary/50 shadow-xs flex items-center justify-center font-label-md text-[11px] font-bold pointer-events-none" aria-hidden="true">${escapeHtml(initials)}</span>`}
             <div class="hidden md:flex flex-col text-left pointer-events-none">
               <span class="font-label-md text-xs font-bold text-on-surface leading-tight">${escapeHtml(firstName)}</span>
               <span class="font-label-md text-[10px] text-on-surface-variant leading-none">${escapeHtml(roleLabel)}</span>
@@ -319,6 +323,21 @@ export function initMobileDrawerNav() {
       `;
     });
 
+    // Portal pengguna sesuai peran akun yang sedang masuk
+    const drawerUser = getSession();
+    const portalLink = (href, icon, color, label) => `
+            <a href="${href}" class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-body-sm text-on-surface hover:bg-surface-container transition">
+              <span class="material-symbols-outlined text-lg ${color}">${icon}</span>
+              <span>${label}</span>
+            </a>`;
+    const portalLinks = [];
+    const drawerRole = drawerUser ? drawerUser.role : null;
+    if (drawerRole === "siswa" || drawerRole === "admin") portalLinks.push(portalLink("dashboard-siswa.html", "school", "text-secondary", "Dashboard Siswa"));
+    if (drawerRole === "guru" || drawerRole === "admin") portalLinks.push(portalLink("dashboard-guru.html", "co_present", "text-primary", "Dashboard Guru"));
+    if (drawerRole === "admin") portalLinks.push(portalLink("dashboard-admin.html", "admin_panel_settings", "text-purple-700", "Dashboard Admin"));
+    if (!drawerRole) portalLinks.push(portalLink("login.html", "login", "text-secondary", "Masuk / Daftar Akun"));
+    const portalLinksHtml = portalLinks.join("");
+
     drawer.innerHTML = `
       <div class="flex flex-col h-full overflow-y-auto">
         <!-- Header Drawer -->
@@ -348,18 +367,7 @@ export function initMobileDrawerNav() {
             <div class="px-2 pb-1">
               <span class="font-label-md text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Portal Pengguna</span>
             </div>
-            <a href="dashboard-siswa.html" class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-body-sm text-on-surface hover:bg-surface-container transition">
-              <span class="material-symbols-outlined text-lg text-secondary">school</span>
-              <span>Dashboard Siswa</span>
-            </a>
-            <a href="dashboard-guru.html" class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-body-sm text-on-surface hover:bg-surface-container transition">
-              <span class="material-symbols-outlined text-lg text-primary">co_present</span>
-              <span>Dashboard Guru</span>
-            </a>
-            <a href="dashboard-admin.html" class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-body-sm text-on-surface hover:bg-surface-container transition">
-              <span class="material-symbols-outlined text-lg text-purple-700">admin_panel_settings</span>
-              <span>Dashboard Admin</span>
-            </a>
+            ${portalLinksHtml}
           </div>
         </div>
 
@@ -463,11 +471,17 @@ export function initModeSwitcher() {
   const modeSelect = document.getElementById("modeSelector");
   if (!modeSelect) return;
 
-  // Tampilkan mode sesuai peran akun yang sedang masuk
+  // Pemilih mode hanya untuk admin (satu-satunya peran yang boleh membuka ketiga dashboard).
+  // Tamu, siswa, dan guru cukup memakai tombol profil/masuk di header.
   const sessionUser = getSession();
-  if (sessionUser && ["siswa", "guru", "admin"].includes(sessionUser.role)) {
-    modeSelect.value = sessionUser.role;
+  const wrapper = modeSelect.parentElement;
+  if (!sessionUser || sessionUser.role !== "admin") {
+    if (wrapper) wrapper.classList.add("hidden");
+    return;
   }
+  if (wrapper) wrapper.className = ("relative " + (wrapper.dataset.adminClass || "")).trim();
+  modeSelect.querySelector('option[value="auth"]')?.remove();
+  modeSelect.value = "admin";
 
   modeSelect.addEventListener("change", (e) => {
     const val = e.target.value;
