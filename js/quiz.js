@@ -5,9 +5,47 @@
  * Warna Utama: #17324D, #22A699, #F4B942, #F5F7FA
  */
 
-import { db, auth, isConfigured } from "./firebase-config.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { saveQuizScoreToFirestore, getCurrentUser } from "./db.js";
+import { GUEST_UID, KKM } from "./store.js";
+import { recordQuizXp } from "./progress.js";
+import { isConfigured } from "./firebase-config.js";
+
+// Jawaban sementara disimpan di sessionStorage agar tidak hilang saat halaman dimuat ulang
+const SESSION_KEY = "rl_quiz_session_v1";
+
+function persistQuizSession() {
+  try {
+    if (quizState.isFinished) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return;
+    }
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      answers: quizState.userAnswers,
+      currentIndex: quizState.currentIndex,
+      timeSpentSeconds: quizState.timeSpentSeconds,
+      total: quizState.questions.length
+    }));
+  } catch (e) { /* abaikan */ }
+}
+
+function restoreQuizSession() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || data.total !== quizState.questions.length) return false;
+    quizState.userAnswers = data.answers || {};
+    quizState.currentIndex = Math.min(Number(data.currentIndex) || 0, quizState.questions.length - 1);
+    quizState.timeSpentSeconds = Number(data.timeSpentSeconds) || 0;
+    return Object.keys(quizState.userAnswers).length > 0 || quizState.timeSpentSeconds > 0;
+  } catch (e) {
+    return false;
+  }
+}
+
+function clearQuizSession() {
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* abaikan */ }
+}
 
 // Helper Sanitasi HTML agar bebas ReferenceError dan XSS
 function escapeHtml(str) {
@@ -170,11 +208,15 @@ export function initQuizEngine() {
     quizState.questions = QUIZ_QUESTIONS;
   }
 
-  // Reset State Kuis
+  // Reset State Kuis (lalu pulihkan jawaban sementara dari sessionStorage bila ada)
   quizState.currentIndex = 0;
   quizState.userAnswers = {};
   quizState.timeSpentSeconds = 0;
   quizState.isFinished = false;
+  const restored = restoreQuizSession();
+
+  const dbLabel = document.getElementById("quiz-db-label");
+  if (dbLabel) dbLabel.textContent = isConfigured ? "Firestore Cloud" : "Penyimpanan Lokal";
 
   // 1. Render Tampilan Soal Pertama secara SINKRON (0ms, langsung muncul)
   renderCurrentQuestion();
@@ -188,8 +230,11 @@ export function initQuizEngine() {
     restartBtn.onclick = () => restartQuiz();
   }
 
-  // 4. Mulai Timer
-  startQuizTimer();
+  // 4. Mulai Timer (melanjutkan waktu sesi sebelumnya bila dipulihkan)
+  startQuizTimer(restored);
+  if (restored && window.showAppToast) {
+    window.showAppToast(`Melanjutkan kuis: ${Object.keys(quizState.userAnswers).length} jawaban sebelumnya dipulihkan.`, "info", "history");
+  }
 
   // 5. Cek Pengguna Aktif secara Asinkron (Non-blocking agar tidak menahan UI)
   try {
@@ -207,32 +252,30 @@ function loadCurrentUserProfile() {
   const currentUser = getCurrentUser();
 
   if (userGreetingEl) {
-    if (currentUser && currentUser.uid !== "siswa_demo") {
+    if (currentUser && currentUser.uid !== GUEST_UID) {
       userGreetingEl.innerHTML = `Mengerjakan sebagai: <strong class="text-secondary font-bold">${escapeHtml(currentUser.namaLengkap)}</strong> (${escapeHtml(currentUser.email)})`;
     } else {
       userGreetingEl.innerHTML = `Mode Latihan Siswa • <a href="login.html" class="underline text-tertiary-fixed-dim font-bold hover:text-secondary">Masuk Akun</a> untuk mencatat nilai resmi ke Buku Guru`;
     }
   }
 
-  // Dengarkan auth jika aktif
-  if (auth) {
-    onAuthStateChanged(auth, (user) => {
-      if (user && userGreetingEl) {
-        userGreetingEl.innerHTML = `Mengerjakan sebagai: <strong class="text-secondary font-bold">${escapeHtml(user.displayName || "Siswa")}</strong> (${escapeHtml(user.email)})`;
-      }
-    });
-  }
 }
 
 /**
  * Timer pengerjaan kuis
  */
-function startQuizTimer() {
+function startQuizTimer(keepTime = false) {
   const timerDisplay = document.getElementById("quiz-timer-display");
   if (!timerDisplay) return;
 
   clearInterval(quizState.timerInterval);
-  quizState.timeSpentSeconds = 0;
+  if (!keepTime) quizState.timeSpentSeconds = 0;
+  const show = () => {
+    const m = Math.floor(quizState.timeSpentSeconds / 60);
+    const sec = quizState.timeSpentSeconds % 60;
+    timerDisplay.textContent = `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  };
+  show();
 
   quizState.timerInterval = setInterval(() => {
     if (quizState.isFinished) {
@@ -243,6 +286,7 @@ function startQuizTimer() {
     const minutes = Math.floor(quizState.timeSpentSeconds / 60);
     const seconds = quizState.timeSpentSeconds % 60;
     timerDisplay.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    if (quizState.timeSpentSeconds % 5 === 0) persistQuizSession();
   }, 1000);
 }
 
@@ -314,6 +358,7 @@ export function renderCurrentQuestion() {
   // Update State Tombol & Palet Soal
   updateNavigationState();
   renderQuestionPillNavigator();
+  persistQuizSession();
 }
 
 /**
@@ -444,7 +489,7 @@ async function confirmAndSubmitQuiz() {
 
   const wrongCount = total - correctCount;
   const finalScore = Math.round((correctCount / total) * 100);
-  const isCompetent = finalScore >= 75; // KKM Kriteria Ketuntasan: >= 75
+  const isCompetent = finalScore >= KKM; // KKM Kriteria Ketuntasan
   const xpEarned = isCompetent ? 100 : 50;
 
   // 2. Simpan Riwayat ke Firestore & LocalStorage (progress collection)
@@ -478,32 +523,12 @@ async function confirmAndSubmitQuiz() {
     console.warn("Gagal sinkronisasi skor ke Firestore:", err);
   }
 
-  // Update XP Pengguna di Header & LocalStorage
-  updateUserXpReward(xpEarned);
+  // Catat XP kuis ke progres belajar (header & Peta Belajar ikut diperbarui)
+  clearQuizSession();
+  recordQuizXp(xpEarned, finalScore);
 
   // 3. Tampilkan Result View
   renderQuizResultView(finalScore, correctCount, wrongCount, isCompetent, xpEarned, saveResult);
-}
-
-/**
- * Menambahkan XP ke sesi user lokal
- */
-function updateUserXpReward(xpEarned) {
-  try {
-    const userStr = localStorage.getItem("ruanglogika_user");
-    if (userStr) {
-      const u = JSON.parse(userStr);
-      u.xp = (Number(u.xp) || 850) + xpEarned;
-      localStorage.setItem("ruanglogika_user", JSON.stringify(u));
-
-      const xpBadges = document.querySelectorAll(".user-display-xp");
-      xpBadges.forEach(b => {
-        b.textContent = `Level 4 • ${u.xp} XP`;
-      });
-    }
-  } catch (e) {
-    console.warn("Gagal update reward XP:", e);
-  }
 }
 
 /**
@@ -539,11 +564,11 @@ function renderQuizResultView(score, correctCount, wrongCount, isCompetent, xpEa
     if (isCompetent) {
       scoreBadgeEl.className = "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-secondary text-on-secondary font-headline-md text-xs font-bold uppercase tracking-wider shadow-sm";
       scoreBadgeEl.innerHTML = '<span class="material-symbols-outlined text-base">verified</span> Kategori: Kompeten (Tuntas)';
-      scoreMsgEl.textContent = "Luar biasa! Capaian kompetensi Berpikir Komputasionalmu telah memenuhi standar kelulusan KKM (≥ 75). Pemahamanmu pada konsep Stack (LIFO) dan Queue (FIFO) sangat kokoh.";
+      scoreMsgEl.textContent = `Luar biasa! Capaian kompetensi Berpikir Komputasionalmu telah memenuhi standar kelulusan KKM (≥ ${KKM}). Pemahamanmu pada konsep Stack (LIFO) dan Queue (FIFO) sangat kokoh. Sertifikat digitalmu sudah terbuka di Dashboard Siswa.`;
     } else {
       scoreBadgeEl.className = "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-600 text-white font-headline-md text-xs font-bold uppercase tracking-wider shadow-sm";
       scoreBadgeEl.innerHTML = '<span class="material-symbols-outlined text-base">replay</span> Kategori: Perlu Remediasi';
-      scoreMsgEl.textContent = "Skor evaluasimu belum melampaui KKM (≥ 75). Jangan cemas, pelajari kembali ulasan pada setiap butir soal di bawah dan coba eksplorasi laboratorium virtual sebelum mengulang kuis.";
+      scoreMsgEl.textContent = `Skor evaluasimu belum mencapai KKM (≥ ${KKM}). Jangan cemas, pelajari kembali ulasan pada setiap butir soal di bawah dan coba eksplorasi laboratorium virtual sebelum mengulang kuis.`;
     }
   }
 
@@ -566,11 +591,18 @@ function renderQuizResultView(score, correctCount, wrongCount, isCompetent, xpEa
           <span>Tersimpan permanen di Cloud Firestore (Doc ID: ${saveResult.docId.slice(0, 8)}...)</span>
         </div>
       `;
+    } else if (saveResult && saveResult.mode === "guest") {
+      saveStatusEl.innerHTML = `
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white/90 text-xs font-medium">
+          <span class="material-symbols-outlined text-sm">person_off</span>
+          <span>Tersimpan sebagai Mode Latihan (tamu). <a href="login.html?next=kuis.html" class="underline font-bold">Masuk akun</a> agar nilaimu otomatis pindah ke akunmu dan tercatat di Buku Nilai Guru.</span>
+        </div>
+      `;
     } else {
       saveStatusEl.innerHTML = `
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white/90 text-xs font-medium">
           <span class="material-symbols-outlined text-sm">save</span>
-          <span>Tersimpan di Riwayat Sesi Lokal (Otomatis tercatat pada Dashboard Siswa &amp; Guru).</span>
+          <span>Tersimpan di Riwayat Belajar (Otomatis tercatat pada Dashboard Siswa &amp; Buku Nilai Guru).</span>
         </div>
       `;
     }
@@ -591,6 +623,7 @@ function renderQuizReviewBreakdown() {
   if (!container) return;
 
   container.innerHTML = "";
+  const pointsPerQuestion = Number((100 / quizState.questions.length).toFixed(1));
 
   quizState.questions.forEach((q, idx) => {
     const userAnswer = quizState.userAnswers[idx];
@@ -616,7 +649,7 @@ function renderQuizReviewBreakdown() {
         </div>
         <span class="inline-flex items-center gap-1 font-bold text-xs ${isCorrect ? "text-secondary" : "text-rose-700"}">
           <span class="material-symbols-outlined text-base">${isCorrect ? "check_circle" : "cancel"}</span>
-          <span>${isCorrect ? "Jawaban Tepat (+12.5 Poin)" : isUnanswered ? "Tidak Dijawab (0 Poin)" : "Kurang Tepat (0 Poin)"}</span>
+          <span>${isCorrect ? `Jawaban Tepat (+${pointsPerQuestion} Poin)` : isUnanswered ? "Tidak Dijawab (0 Poin)" : "Kurang Tepat (0 Poin)"}</span>
         </span>
       </div>
 
@@ -656,6 +689,7 @@ function renderQuizReviewBreakdown() {
  * 6. RESET & ULANGI KUIS
  */
 export function restartQuiz() {
+  clearQuizSession();
   quizState.currentIndex = 0;
   quizState.userAnswers = {};
   quizState.timeSpentSeconds = 0;
@@ -671,14 +705,4 @@ export function restartQuiz() {
   renderCurrentQuestion();
 
   window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-// Pasang Listener tombol Ulangi Kuis
-if (typeof window !== "undefined") {
-  window.addEventListener("DOMContentLoaded", () => {
-    const restartBtn = document.getElementById("btn-restart-quiz");
-    if (restartBtn) {
-      restartBtn.addEventListener("click", () => restartQuiz());
-    }
-  });
 }

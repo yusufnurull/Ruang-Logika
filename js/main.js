@@ -5,8 +5,9 @@
  * Identitas Warna: #17324D, #22A699, #F4B942, #F5F7FA
  */
 
-import { auth, isConfigured } from "./firebase-config.js";
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getSession, getProgress, dashboardUrlFor } from "./store.js";
+import { computeState, refreshBonuses } from "./progress.js";
+import { logoutUser } from "./auth.js";
 
 // Helper escape HTML
 function escapeHtml(str) {
@@ -23,6 +24,28 @@ function runGlobalAppInit() {
   initModeSwitcher();
   initMobileDrawerNav();
   initLiveStackSandbox();
+  updateHeaderXp();
+  window.addEventListener("rl:progress", updateHeaderXp);
+  window.addEventListener("rl:quiz", updateHeaderXp);
+}
+
+/**
+ * Perbarui badge Level & XP pada header, drawer, dan elemen .user-display-xp lain
+ * berdasarkan progres belajar nyata pengguna aktif (atau tamu).
+ */
+export function updateHeaderXp() {
+  let state;
+  try {
+    state = computeState();
+  } catch (e) {
+    console.warn("Gagal menghitung progres:", e);
+    return;
+  }
+  const label = `Level ${state.level.level} • ${state.xp} XP`;
+  document.querySelectorAll(".user-display-xp").forEach(el => {
+    el.textContent = label;
+  });
+  return state;
 }
 
 if (document.readyState === "loading") {
@@ -58,7 +81,6 @@ export function initNavigationHighlight() {
  */
 export function initSessionCheck() {
   const headerAuthContainer = document.getElementById("header-auth-container");
-  const userXpBadge = document.querySelector(".user-display-xp");
   const userNameElem = document.querySelector(".user-display-name");
   const userRoleElem = document.querySelector(".user-display-role");
 
@@ -68,13 +90,12 @@ export function initSessionCheck() {
       const roleText = userData.role === "guru" ? "Guru Pengampu" : userData.role === "admin" ? "Administrator Lab" : (userData.kelas || "Kelas X-1");
       userRoleElem.textContent = roleText;
     }
-    if (userXpBadge) userXpBadge.textContent = `Level ${userData.level || 4} • ${userData.xp || 850} XP`;
 
     // Render Dropdown / Profil di Header
     if (headerAuthContainer) {
       const firstName = userData.namaLengkap ? userData.namaLengkap.split(" ")[0] : "Siswa";
-      const roleLabel = userData.role === 'guru' ? 'Guru' : userData.role === 'admin' ? 'Admin' : 'Siswa X';
-      const dashboardUrl = userData.role === 'guru' ? 'dashboard-guru.html' : userData.role === 'admin' ? 'dashboard-admin.html' : 'dashboard-siswa.html';
+      const roleLabel = userData.role === 'guru' ? 'Guru' : userData.role === 'admin' ? 'Admin' : (userData.kelas || 'Siswa X').replace('Kelas ', 'Siswa ');
+      const dashboardUrl = dashboardUrlFor(userData.role);
 
       headerAuthContainer.innerHTML = `
         <div class="profile-dropdown-wrapper relative" id="user-profile-menu-container">
@@ -147,36 +168,12 @@ export function initSessionCheck() {
     }
   }
 
-  // 1. Cek Sesi Cache LocalStorage
-  const cachedUser = localStorage.getItem("ruanglogika_user") || localStorage.getItem("ruanglogika_auth_user");
-  if (cachedUser) {
-    try {
-      renderLoggedIn(JSON.parse(cachedUser));
-    } catch (e) {
-      console.error(e);
-      renderLoggedOut();
-    }
+  // Sesi aktif dari penyimpanan Ruang Logika (akun lokal atau Firebase)
+  const sessionUser = getSession();
+  if (sessionUser) {
+    renderLoggedIn(sessionUser);
   } else {
     renderLoggedOut();
-  }
-
-  // 2. Cek Real-time Firebase Auth
-  if (isConfigured && auth) {
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        const userData = {
-          uid: user.uid,
-          namaLengkap: user.displayName || "Siswa Ruang Logika",
-          email: user.email,
-          role: "siswa"
-        };
-        renderLoggedIn(userData);
-      } else {
-        if (!cachedUser) {
-          renderLoggedOut();
-        }
-      }
-    });
   }
 }
 
@@ -440,16 +437,8 @@ export function initMobileDrawerNav() {
  */
 export async function handleLogout() {
   if (confirm("Apakah Anda yakin ingin keluar dari akun Ruang Logika?")) {
-    if (isConfigured && auth) {
-      try {
-        await signOut(auth);
-      } catch (e) {
-        console.warn("Firebase signout error:", e);
-      }
-    }
-    localStorage.removeItem("ruanglogika_user");
-    localStorage.removeItem("ruanglogika_auth_user");
     showAppToast("Sesi berhasil diakhiri. Mengalihkan ke halaman masuk...", "info");
+    await logoutUser(false);
     setTimeout(() => {
       window.location.href = "login.html";
     }, 400);
@@ -473,6 +462,12 @@ document.addEventListener("DOMContentLoaded", () => {
 export function initModeSwitcher() {
   const modeSelect = document.getElementById("modeSelector");
   if (!modeSelect) return;
+
+  // Tampilkan mode sesuai peran akun yang sedang masuk
+  const sessionUser = getSession();
+  if (sessionUser && ["siswa", "guru", "admin"].includes(sessionUser.role)) {
+    modeSelect.value = sessionUser.role;
+  }
 
   modeSelect.addEventListener("change", (e) => {
     const val = e.target.value;
@@ -617,10 +612,13 @@ export function showAppToast(message, type = "info", icon = null) {
   }
 
   toast.className = `toast-animate-in flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-xl font-body-sm text-xs font-semibold ${bgClass} pointer-events-auto transition-all duration-300`;
-  toast.innerHTML = `
-    <span class="material-symbols-outlined text-base">${icon || defaultIcon}</span>
-    <span>${message}</span>
-  `;
+  const iconEl = document.createElement("span");
+  iconEl.className = "material-symbols-outlined text-base";
+  iconEl.textContent = icon || defaultIcon;
+  const msgEl = document.createElement("span");
+  msgEl.textContent = message;
+  toast.appendChild(iconEl);
+  toast.appendChild(msgEl);
 
   toastContainer.appendChild(toast);
 

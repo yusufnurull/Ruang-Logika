@@ -156,7 +156,7 @@
           </div>
           <div class="bg-surface-container-low px-4 py-2.5 rounded-xl border border-outline-variant/40 text-center">
             <span class="font-label-md text-[10px] text-on-surface-variant uppercase block">Total Reward</span>
-            <span class="font-code-block text-sm font-bold text-secondary">+100 XP</span>
+            <span id="header-total-reward" class="font-code-block text-sm font-bold text-secondary">+100 XP</span>
           </div>
         </div>
       </div>
@@ -167,7 +167,7 @@
         <!-- Header Kasus 1 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
           <div class="flex items-center gap-3">
-            <span class="w-9 h-9 rounded-xl bg-secondary text-on-secondary font-code-block font-bold text-sm flex items-center justify-center shadow-xs">01</span>
+            <span class="w-9 h-9 shrink-0 rounded-xl bg-secondary text-on-secondary font-code-block font-bold text-sm flex items-center justify-center shadow-xs">01</span>
             <div>
               <div class="flex items-center gap-2">
                 <span class="font-label-md text-xs font-bold text-secondary uppercase tracking-wider">Kasus 1: Antrean Loket Kantin</span>
@@ -312,7 +312,7 @@
         <!-- Header Kasus 2 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
           <div class="flex items-center gap-3">
-            <span class="w-9 h-9 rounded-xl bg-primary text-tertiary-fixed-dim font-code-block font-bold text-sm flex items-center justify-center shadow-xs">02</span>
+            <span class="w-9 h-9 shrink-0 rounded-xl bg-primary text-tertiary-fixed-dim font-code-block font-bold text-sm flex items-center justify-center shadow-xs">02</span>
             <div>
               <div class="flex items-center gap-2">
                 <span class="font-label-md text-xs font-bold text-primary uppercase tracking-wider">Kasus 2: Fitur Undo/Redo Teks Editor</span>
@@ -450,6 +450,235 @@
           </button>
         </div>
 
+      </section>
+
+
+      <!-- KASUS 3: PEMERIKSAAN KURUNG SEIMBANG (STACK - TRACING) -->
+      <section id="section-case3" class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6 scroll-mt-20">
+
+        <!-- Header Kasus 3 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 shrink-0 rounded-xl bg-secondary text-on-secondary font-code-block font-bold text-sm flex items-center justify-center shadow-xs">03</span>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-label-md text-xs font-bold text-secondary uppercase tracking-wider">Kasus 3: Pemeriksaan Kurung Seimbang</span>
+                <span class="font-label-md text-[10px] text-tertiary-fixed-dim bg-primary px-2 py-0.5 rounded-full font-bold">+50 XP</span>
+              </div>
+              <h2 class="font-headline-lg text-lg sm:text-xl font-bold text-primary mt-0.5">
+                Menelusuri Algoritma Pemeriksa Tanda Kurung dengan Stack
+              </h2>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="case3-status-badge" class="font-label-md text-xs font-semibold text-on-surface-variant bg-surface-container-high px-3 py-1 rounded-full inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span> BELUM SELESAI
+            </span>
+          </div>
+        </div>
+
+        <!-- Narasi Kasus 3 -->
+        <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs sm:text-sm text-on-surface leading-relaxed flex flex-col gap-2">
+          <div class="flex items-center gap-2 font-headline-md font-bold text-primary text-xs sm:text-sm">
+            <span class="material-symbols-outlined text-secondary text-base">data_object</span>
+            <span>Konteks Masalah Dunia Nyata:</span>
+          </div>
+          <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant">
+            Sebelum menjalankan program, compiler harus memastikan setiap tanda kurung buka <strong>( [ {</strong> memiliki pasangan kurung tutup yang sesuai. Caranya: setiap kurung buka di-<strong>PUSH</strong> ke Stack, dan setiap kurung tutup di-<strong>POP</strong> lalu dicocokkan dengan kurung buka di posisi TOP. Ekspresi dinyatakan seimbang jika semua pasangan cocok dan Stack kosong di akhir.
+          </p>
+          <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 text-xs flex items-center gap-2">
+            <span class="material-symbols-outlined text-tertiary-fixed-dim text-sm">help</span>
+            <span class="font-headline-md text-xs font-semibold text-primary shrink-0">Tugas Analisismu:</span>
+            <span class="text-on-surface-variant">Telusuri ekspresi karakter demi karakter, pilih aksi Stack yang tepat, lalu simpulkan apakah ekspresi seimbang!</span>
+          </div>
+        </div>
+
+        <!-- Arena Penelusuran -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 flex flex-col gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-primary text-on-primary text-[10px] flex items-center justify-center font-code-block">1</span>
+                Ekspresi yang Diperiksa
+              </span>
+              <div id="case3-tokens" class="flex flex-wrap gap-1.5 p-3 rounded-xl bg-primary-container border border-outline-variant/40 min-h-[56px] items-center"></div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-primary text-on-primary text-[10px] flex items-center justify-center font-code-block">2</span>
+                <span>Karakter saat ini: <code id="case3-current" class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-code-block font-bold">-</code> &mdash; pilih aksinya</span>
+              </span>
+              <div id="case3-actions" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button type="button" data-case3-action="push" class="px-3 py-2.5 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold hover:bg-secondary/90 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">vertical_align_bottom</span>
+                  <span>PUSH ke Stack</span>
+                </button>
+                <button type="button" data-case3-action="pop" class="px-3 py-2.5 rounded-lg bg-error text-on-error font-headline-md text-xs font-bold hover:bg-error/90 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">vertical_align_top</span>
+                  <span>POP &amp; Cocokkan</span>
+                </button>
+                <button type="button" data-case3-action="skip" class="px-3 py-2.5 rounded-lg bg-surface-container-high text-on-surface font-headline-md text-xs font-semibold hover:bg-surface-container-highest transition flex items-center justify-center gap-1.5 border border-outline-variant/30 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">redo</span>
+                  <span>Lewati (Bukan Kurung)</span>
+                </button>
+              </div>
+              <p id="case3-step-feedback" class="hidden font-label-md text-[11px] px-3 py-2 rounded-lg leading-snug"></p>
+            </div>
+
+            <div id="case3-verdict" class="hidden flex-col gap-2 p-4 rounded-xl bg-tertiary-fixed/30 border border-tertiary-fixed-dim/60">
+              <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-primary text-on-primary text-[10px] flex items-center justify-center font-code-block">3</span>
+                Penelusuran selesai. Apa kesimpulanmu?
+              </span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" data-case3-verdict="seimbang" class="px-3 py-2.5 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold hover:bg-secondary/90 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">balance</span>
+                  <span>Ekspresi SEIMBANG</span>
+                </button>
+                <button type="button" data-case3-verdict="tidak" class="px-3 py-2.5 rounded-lg bg-primary text-on-primary font-headline-md text-xs font-bold hover:bg-primary/90 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">report</span>
+                  <span>TIDAK Seimbang</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col gap-3">
+            <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-label-md text-xs font-bold text-primary uppercase">Isi Stack</span>
+                <span id="case3-stack-size" class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold">0 elemen</span>
+              </div>
+              <div id="case3-stack" class="w-full min-h-[150px] border-x-2 border-b-2 border-outline-variant/60 rounded-b-xl p-2 flex flex-col-reverse justify-start gap-1.5 bg-surface-container-lowest"></div>
+            </div>
+            <div class="p-3 rounded-xl bg-primary text-on-primary flex flex-col gap-1.5">
+              <span class="font-label-md text-[10px] text-tertiary-fixed-dim font-bold uppercase">Jejak Penelusuran</span>
+              <ol id="case3-log" class="font-code-block text-[11px] text-on-primary-container flex flex-col gap-0.5 max-h-40 overflow-y-auto"></ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Bar Kasus 3 -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-outline-variant/30">
+          <div id="case3-selection-preview" class="font-label-md text-xs bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant/30 text-on-surface-variant">
+            Langkah benar: 0 &bull; Langkah keliru: 0
+          </div>
+          <button id="btn-case3-new" type="button" class="w-full sm:w-auto px-6 py-2.5 bg-surface-container-high text-on-surface rounded-xl font-headline-md text-xs sm:text-sm font-bold hover:bg-surface-container-highest transition flex items-center justify-center gap-2 border border-outline-variant/30 cursor-pointer">
+            <span class="material-symbols-outlined text-base">shuffle</span>
+            <span>Ganti Ekspresi Baru</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- KASUS 4: SUSUN ALGORITMA LOKET TIKET BIOSKOP (QUEUE - FIFO) -->
+      <section id="section-case4" class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6 scroll-mt-20">
+
+        <!-- Header Kasus 4 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 shrink-0 rounded-xl bg-primary text-tertiary-fixed-dim font-code-block font-bold text-sm flex items-center justify-center shadow-xs">04</span>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-label-md text-xs font-bold text-primary uppercase tracking-wider">Kasus 4: Algoritma Loket Tiket Bioskop</span>
+                <span class="font-label-md text-[10px] text-tertiary-fixed-dim bg-primary px-2 py-0.5 rounded-full font-bold">+50 XP</span>
+              </div>
+              <h2 class="font-headline-lg text-lg sm:text-xl font-bold text-primary mt-0.5">
+                Susun Langkah Algoritma Antrean Pembelian Tiket Film Perdana
+              </h2>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="case4-status-badge" class="font-label-md text-xs font-semibold text-on-surface-variant bg-surface-container-high px-3 py-1 rounded-full inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span> BELUM SELESAI
+            </span>
+          </div>
+        </div>
+
+        <!-- Narasi Kasus 4 -->
+        <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs sm:text-sm text-on-surface leading-relaxed flex flex-col gap-2">
+          <div class="flex items-center gap-2 font-headline-md font-bold text-primary text-xs sm:text-sm">
+            <span class="material-symbols-outlined text-secondary text-base">confirmation_number</span>
+            <span>Konteks Masalah Dunia Nyata:</span>
+          </div>
+          <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant">
+            Penjualan tiket film perdana dibuka dan ratusan penonton datang bergantian ke satu loket. Pengelola bioskop meminta kamu menyusun <strong>algoritma pelayanan antrean</strong> agar penonton yang datang lebih dulu selalu mendapat tiket lebih dulu (FIFO). Dari bank langkah di bawah, hanya <strong>6 langkah</strong> yang benar, sedangkan <strong>2 langkah</strong> lainnya adalah pengecoh.
+          </p>
+          <div class="p-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/30 text-xs flex items-center gap-2">
+            <span class="material-symbols-outlined text-tertiary-fixed-dim text-sm">help</span>
+            <span class="font-headline-md text-xs font-semibold text-primary shrink-0">Tugas Analisismu:</span>
+            <span class="text-on-surface-variant">Klik (atau seret) langkah dari Bank Langkah ke slot urutan 1&ndash;6. Klik langkah di slot untuk mengembalikannya.</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="flex flex-col gap-3">
+            <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-primary text-on-primary text-[10px] flex items-center justify-center font-code-block">1</span>
+              Bank Langkah (8 kartu, 2 pengecoh)
+            </span>
+            <div id="case4-bank" class="flex flex-col gap-2 min-h-[120px] p-2 rounded-xl border border-dashed border-outline-variant/60 bg-surface-container-low/50"></div>
+          </div>
+          <div class="flex flex-col gap-3">
+            <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-primary text-on-primary text-[10px] flex items-center justify-center font-code-block">2</span>
+              Urutan Algoritmamu
+            </span>
+            <ol id="case4-slots" class="flex flex-col gap-2"></ol>
+          </div>
+        </div>
+
+        <!-- Action Bar Kasus 4 -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-outline-variant/30">
+          <div id="case4-selection-preview" class="font-label-md text-xs bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant/30 text-on-surface-variant">
+            Slot terisi: 0/6 langkah
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <button id="btn-case4-reset" type="button" class="px-4 py-2.5 bg-surface-container-high text-on-surface rounded-xl font-headline-md text-xs sm:text-sm font-semibold hover:bg-surface-container-highest transition flex items-center justify-center gap-2 border border-outline-variant/30 cursor-pointer">
+              <span class="material-symbols-outlined text-base">restart_alt</span>
+              <span>Kosongkan</span>
+            </button>
+            <button id="btn-submit-case4" type="button" class="px-6 py-2.5 bg-primary text-on-primary rounded-xl font-headline-md text-xs sm:text-sm font-bold hover:bg-primary/90 shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+              <span class="material-symbols-outlined text-base">fact_check</span>
+              <span>Periksa Urutan Kasus 4</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOG PERCOBAAN & PERSENTASE KEBERHASILAN -->
+      <section id="section-attempt-log" class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-5 scroll-mt-20">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shadow-xs">
+              <span class="material-symbols-outlined text-lg">monitoring</span>
+            </span>
+            <div>
+              <span class="font-label-md text-xs font-bold text-secondary uppercase tracking-wider">Tes Unjuk Kerja Mandiri</span>
+              <h2 class="font-headline-lg text-lg sm:text-xl font-bold text-primary mt-0.5">Log Percobaan &amp; Persentase Keberhasilan</h2>
+            </div>
+          </div>
+          <div class="bg-surface-container-low px-4 py-2.5 rounded-xl border border-outline-variant/40 text-center">
+            <span class="font-label-md text-[10px] text-on-surface-variant uppercase block">Keberhasilan Total</span>
+            <span id="log-overall-rate" class="font-code-block text-sm font-bold text-secondary">0%</span>
+          </div>
+        </div>
+        <div id="log-case-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <div class="overflow-x-auto rounded-xl border border-outline-variant/40">
+          <table class="w-full text-left font-body-sm text-xs">
+            <thead class="bg-surface-container font-headline-md text-on-surface text-[11px] uppercase tracking-wider border-b border-outline-variant/40">
+              <tr>
+                <th class="py-2.5 px-4">Waktu</th>
+                <th class="py-2.5 px-4">Kasus</th>
+                <th class="py-2.5 px-4">Hasil</th>
+                <th class="py-2.5 px-4">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="log-recent-tbody" class="divide-y divide-outline-variant/30 text-on-surface"></tbody>
+          </table>
+        </div>
       </section>
 
       <!-- ARENA SIMULASI EKSPLORASI LANJUTAN (Bento Companion) -->
@@ -666,5 +895,6 @@
   <script type="module" src="js/auth.js"></script>
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/challenge.js"></script>
+  <script type="module" src="js/tantangan-lanjut.js"></script>
 </body>
 </html>

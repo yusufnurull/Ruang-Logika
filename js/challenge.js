@@ -5,8 +5,9 @@
  * Pengembang: Yusuf Nurul Huda
  */
 
-import { auth, db, isConfigured } from "./firebase-config.js";
-import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { syncLearningProgress } from "./db.js";
+import { recordChallengeAttempt, computeState, CASE_META } from "./progress.js";
+import { getProgress } from "./store.js";
 
 // State Tantangan Interaktif
 export const ChallengeEngine = {
@@ -43,27 +44,36 @@ document.addEventListener("DOMContentLoaded", () => {
   initCase2Interactivity();
   initModalListeners();
   initMiniSimulators();
+  renderChallengeHeader();
+  window.addEventListener("rl:progress", renderChallengeHeader);
 });
+
+/**
+ * Statistik header: jumlah kasus terselesaikan & total XP dari tantangan
+ */
+export function renderChallengeHeader() {
+  const state = computeState();
+  const countEl = document.getElementById("header-completed-count");
+  if (countEl) countEl.textContent = `${state.casesSolved}/${state.casesTotal} Kasus Inti`;
+  const rewardEl = document.getElementById("header-total-reward");
+  if (rewardEl) rewardEl.textContent = `+${state.challengeXp} XP`;
+  Object.keys(CASE_META).forEach(id => {
+    const c = state.progress.challenges[id];
+    if (c && c.solvedAt) updateCaseStatusBadge(id, true);
+  });
+}
 
 /**
  * Memuat progres tantangan tersimpan dari LocalStorage
  */
 function loadSavedChallengeProgress() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("ruanglogika_completed_challenges") || "[]");
-    saved.forEach(id => {
+  const challenges = getProgress().challenges || {};
+  Object.entries(challenges).forEach(([id, c]) => {
+    if (c && c.solvedAt) {
       ChallengeEngine.completedChallenges.add(id);
       updateCaseStatusBadge(id, true);
-    });
-
-    const userStr = localStorage.getItem("ruanglogika_user");
-    if (userStr) {
-      const user = JSON.parse(userStr);
-      if (user.xp) ChallengeEngine.totalXP = Number(user.xp);
     }
-  } catch (e) {
-    console.warn("Gagal memuat progres tantangan lokal:", e);
-  }
+  });
 }
 
 /**
@@ -130,6 +140,7 @@ function initCase1Interactivity() {
       if (isDsCorrect && isOpCorrect) {
         handleChallengeSuccess("case1", 50);
       } else {
+        recordChallengeAttempt("case1", false, `Struktur: ${ChallengeEngine.case1.selectedDataStructure} • Operasi: ${ChallengeEngine.case1.selectedOperationFlow}`);
         showFeedbackModal({
           status: "error",
           title: "Coba Analisis Lagi",
@@ -222,6 +233,7 @@ function initCase2Interactivity() {
       if (isDsCorrect && isOpCorrect) {
         handleChallengeSuccess("case2", 50);
       } else {
+        recordChallengeAttempt("case2", false, `Struktur: ${ChallengeEngine.case2.selectedDataStructure} • Mekanisme: ${ChallengeEngine.case2.selectedOperationFlow}`);
         showFeedbackModal({
           status: "error",
           title: "Coba Analisis Lagi",
@@ -253,45 +265,19 @@ function updateCase2ReviewPreview() {
 /**
  * Handler Saat Jawaban Kasus Berhasil / Benar
  */
-function handleChallengeSuccess(caseId, xpEarned = 50) {
-  const isFirstTime = !ChallengeEngine.completedChallenges.has(caseId);
+function handleChallengeSuccess(caseId) {
+  const result = recordChallengeAttempt(caseId, true, "Jawaban benar");
   ChallengeEngine.completedChallenges.add(caseId);
-
-  // Simpan ke LocalStorage
-  const completedArr = Array.from(ChallengeEngine.completedChallenges);
-  localStorage.setItem("ruanglogika_completed_challenges", JSON.stringify(completedArr));
-
-  // Tambah XP jika baru pertama kali
-  if (isFirstTime) {
-    ChallengeEngine.totalXP += xpEarned;
-    try {
-      const userStr = localStorage.getItem("ruanglogika_user");
-      if (userStr) {
-        const u = JSON.parse(userStr);
-        u.xp = ChallengeEngine.totalXP;
-        localStorage.setItem("ruanglogika_user", JSON.stringify(u));
-      }
-    } catch (e) {}
-
-    // Update Header XP Display
-    const xpBadges = document.querySelectorAll(".user-display-xp");
-    xpBadges.forEach(badge => {
-      badge.textContent = `Level 4 • ${ChallengeEngine.totalXP} XP`;
-    });
-
-    // Simpan ke Firestore jika aktif
-    syncChallengeToFirestore(caseId, xpEarned);
-  }
-
+  syncChallengeToFirestore();
   updateCaseStatusBadge(caseId, true);
 
   const explanation = caseId === "case1" ? ChallengeEngine.case1.explanation : ChallengeEngine.case2.explanation;
-  
+
   showFeedbackModal({
     status: "success",
     title: "Tepat! Analisis Logikamu Benar",
     message: explanation,
-    xpEarned: isFirstTime ? xpEarned : 0,
+    xpEarned: result.xp,
     caseId: caseId
   });
 }
@@ -307,32 +293,21 @@ function updateCaseStatusBadge(caseId, isCompleted) {
   }
 }
 
-async function syncChallengeToFirestore(caseId, xp) {
-  if (!isConfigured || !db) return;
-  try {
-    const user = auth ? auth.currentUser : null;
-    const localUser = JSON.parse(localStorage.getItem("ruanglogika_user") || "{}");
-    const uid = user ? user.uid : (localUser.uid || "tamu_challenge");
-
-    await addDoc(collection(db, "progress"), {
-      userId: uid,
-      namaLengkap: user?.displayName || localUser.namaLengkap || "Siswa",
-      challengeId: caseId,
-      type: "challenge",
-      score: 100,
-      xpEarned: xp,
-      passed: true,
-      timestamp: serverTimestamp(),
-      createdAt: new Date().toISOString()
-    });
-  } catch (err) {
-    console.warn("Gagal sinkron tantangan ke Firestore:", err);
-  }
+async function syncChallengeToFirestore() {
+  // Progres tantangan tersimpan lokal; disinkronkan ke Firestore bila dikonfigurasi
+  await syncLearningProgress();
 }
 
 /**
  * 3. MODAL UMPAN BALIK INSTAN BERDESAIN RUANG LOGIKA (Navy/Teal)
  */
+const NEXT_SECTION = {
+  case1: { label: "Lanjut ke Kasus 2", target: "section-case2" },
+  case2: { label: "Lanjut ke Kasus 3", target: "section-case3" },
+  case3: { label: "Lanjut ke Kasus 4", target: "section-case4" },
+  case4: { label: "Lihat Log Percobaan", target: "section-attempt-log" }
+};
+
 export function showFeedbackModal({ status, title, message, hint, xpEarned, caseId }) {
   const modal = document.getElementById("challenge-feedback-modal");
   const modalBox = document.getElementById("feedback-modal-box");
@@ -369,15 +344,14 @@ export function showFeedbackModal({ status, title, message, hint, xpEarned, case
     }
 
     if (actionBtn) {
-      actionBtn.textContent = caseId === "case1" ? "Lanjut ke Kasus 2" : "Selesai Tantangan";
+      const next = NEXT_SECTION[caseId];
+      actionBtn.textContent = next ? next.label : "Selesai Tantangan";
       actionBtn.className = "w-full py-2.5 px-4 rounded-xl bg-secondary text-on-secondary font-headline-md text-xs sm:text-sm font-bold shadow-md hover:bg-secondary/90 transition flex items-center justify-center gap-1.5 cursor-pointer";
       actionBtn.onclick = () => {
         closeFeedbackModal();
-        if (caseId === "case1") {
-          const case2Section = document.getElementById("section-case2");
-          if (case2Section) {
-            case2Section.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
+        const nextTarget = next ? document.getElementById(next.target) : null;
+        if (nextTarget) {
+          nextTarget.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       };
     }
@@ -554,7 +528,7 @@ function initMiniSimulators() {
   if (btnEnq) {
     btnEnq.addEventListener("click", () => {
       if (cafeteriaQueue.length >= 6) {
-        alert("Antrean loket sudah penuh (maksimal 6 siswa)!");
+        if (window.showAppToast) window.showAppToast("Antrean loket sudah penuh (maksimal 6 siswa)!", "warning");
         return;
       }
       const newName = `Siswa-${studentCounter++}`;
@@ -566,7 +540,7 @@ function initMiniSimulators() {
   if (btnDeq) {
     btnDeq.addEventListener("click", () => {
       if (cafeteriaQueue.length === 0) {
-        alert("Antrean kosong, tidak ada yang bisa dilayani!");
+        if (window.showAppToast) window.showAppToast("Antrean kosong, tidak ada yang bisa dilayani!", "warning");
         return;
       }
       const served = cafeteriaQueue.shift();

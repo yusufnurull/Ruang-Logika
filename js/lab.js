@@ -5,6 +5,9 @@
  * Pengembang: Yusuf Nurul Huda
  */
 
+import { recordLabOp } from "./progress.js";
+import { escapeHtml } from "./store.js";
+
 // Konfigurasi & State Mesin Laboratorium
 export const LabEngine = {
   currentMode: "stack", // "stack" | "queue"
@@ -12,6 +15,7 @@ export const LabEngine = {
   stackData: ["Data A", "Data B", "Data C"],
   queueData: ["Antrean 1", "Antrean 2", "Antrean 3"],
   animSpeedMs: 400,
+  busy: false,          // true selama animasi POP/DEQUEUE berlangsung
   
   sampleVocabulary: [
     "Token-Auth", "Nilai_X", "Node-Alpha", "Proses-OS", "Payload-42",
@@ -22,9 +26,43 @@ export const LabEngine = {
 // Inisialisasi saat file dimuat
 document.addEventListener("DOMContentLoaded", () => {
   initLabEventListeners();
+  applyAnimSpeed();
   renderLabState();
   appendTerminalLog(`Sistem Laboratorium Interaktif diinisialisasi. Mode awal: STACK (LIFO). Kapasitas: ${LabEngine.maxCapacity} elemen.`, "text-secondary-fixed");
+
+  // Buka langsung mode Queue melalui tautan laboratorium.html?mode=queue (Peta Belajar Pos 06)
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("mode") === "queue") switchLabMode("queue");
 });
+
+/**
+ * Sinkronkan durasi animasi CSS dengan slider Kecepatan Animasi
+ */
+function applyAnimSpeed() {
+  document.documentElement.style.setProperty("--rl-anim-ms", `${LabEngine.animSpeedMs}ms`);
+}
+
+/**
+ * Jalankan animasi kelas CSS pada elemen lalu panggil callback setelah selesai
+ */
+function animateThen(el, className, callback) {
+  if (!el) {
+    callback();
+    return;
+  }
+  LabEngine.busy = true;
+  el.classList.add(className);
+  setTimeout(() => {
+    LabEngine.busy = false;
+    callback();
+  }, LabEngine.animSpeedMs);
+}
+
+function playEnterAnimation(el, className) {
+  if (!el) return;
+  el.classList.add(className);
+  setTimeout(() => el.classList.remove(className), LabEngine.animSpeedMs + 50);
+}
 
 /**
  * 1. INISIALISASI EVENT LISTENERS KONTROL
@@ -71,6 +109,7 @@ function initLabEventListeners() {
   if (speedSlider) {
     speedSlider.addEventListener("input", (e) => {
       LabEngine.animSpeedMs = parseInt(e.target.value, 10);
+      applyAnimSpeed();
       const speedLabel = document.getElementById("speed-label");
       if (speedLabel) {
         if (LabEngine.animSpeedMs <= 250) speedLabel.textContent = `CEPAT (${LabEngine.animSpeedMs}ms)`;
@@ -97,7 +136,7 @@ function initLabEventListeners() {
  * 2. PERALIHAN MODE SIMULATOR (Stack vs Queue)
  */
 export function switchLabMode(mode) {
-  if (LabEngine.currentMode === mode) return;
+  if (LabEngine.currentMode === mode || LabEngine.busy) return;
   LabEngine.currentMode = mode;
 
   const btnStack = document.getElementById("btn-mode-stack");
@@ -161,6 +200,7 @@ export function switchLabMode(mode) {
  * 3. LOGIKA OPERASI STACK (LIFO)
  */
 export function handleStackPush() {
+  if (LabEngine.busy) return;
   const currentCount = LabEngine.stackData.length;
 
   // Cek Stack Overflow
@@ -173,6 +213,7 @@ export function handleStackPush() {
       `Kapasitas maksimum ${LabEngine.maxCapacity} slot telah tercapai. Lakukan POP terlebih dahulu untuk mengosongkan memori.`
     );
     if (window.showAppToast) window.showAppToast("Stack Overflow! Kapasitas maksimal 5 elemen.", "error");
+    recordLabOp("stack", "overflow");
     return;
   }
 
@@ -196,10 +237,13 @@ export function handleStackPush() {
   if (window.showAppToast) window.showAppToast(`PUSH('${value}') sukses masuk.`, "success");
 
   renderLabState();
+  playEnterAnimation(document.getElementById("stack-top-node"), "rl-anim-push");
+  recordLabOp("stack", "push");
   generateRandomInput();
 }
 
 export function handleStackPop() {
+  if (LabEngine.busy) return;
   const currentCount = LabEngine.stackData.length;
 
   // Cek Stack Underflow
@@ -212,9 +256,15 @@ export function handleStackPop() {
       "Tumpukan saat ini kosong melompong (0 elemen). Tidak ada data di posisi TOP untuk dikeluarkan."
     );
     if (window.showAppToast) window.showAppToast("Stack Underflow! Tumpukan sudah kosong.", "error");
+    recordLabOp("stack", "underflow");
     return;
   }
 
+  // Animasikan elemen TOP terangkat keluar, lalu proses POP
+  animateThen(document.getElementById("stack-top-node"), "rl-anim-pop", performStackPop);
+}
+
+function performStackPop() {
   // Ambil elemen teratas (LIFO)
   const popped = LabEngine.stackData.pop();
   const nextTopIndex = LabEngine.stackData.length - 1;
@@ -232,6 +282,7 @@ export function handleStackPop() {
   if (window.showAppToast) window.showAppToast(`POP('${popped}') berhasil diambil.`, "info");
 
   renderLabState();
+  recordLabOp("stack", "pop");
 }
 
 export function handleStackPeek() {
@@ -267,12 +318,14 @@ export function handleStackPeek() {
   }
 
   if (window.showAppToast) window.showAppToast(`PEEK: Elemen puncak = "${topValue}"`, "info");
+  recordLabOp("stack", "peek");
 }
 
 /**
  * 4. LOGIKA OPERASI QUEUE (FIFO)
  */
 export function handleQueueEnqueue() {
+  if (LabEngine.busy) return;
   const currentCount = LabEngine.queueData.length;
 
   // Cek Queue Overflow
@@ -285,6 +338,7 @@ export function handleQueueEnqueue() {
       `Antrean sudah mencapai batas maksimal ${LabEngine.maxCapacity} elemen. Layani elemen depan (DEQUEUE) terlebih dahulu.`
     );
     if (window.showAppToast) window.showAppToast("Queue Overflow! Antrean sudah mencapai batas 5.", "error");
+    recordLabOp("queue", "overflow");
     return;
   }
 
@@ -307,10 +361,14 @@ export function handleQueueEnqueue() {
   if (window.showAppToast) window.showAppToast(`ENQUEUE('${value}') sukses di REAR.`, "success");
 
   renderLabState();
+  const queueWrapper = document.getElementById("queue-slots-wrapper");
+  if (queueWrapper) playEnterAnimation(queueWrapper.children[LabEngine.queueData.length - 1], "rl-anim-enqueue");
+  recordLabOp("queue", "enqueue");
   generateRandomInput();
 }
 
 export function handleQueueDequeue() {
+  if (LabEngine.busy) return;
   const currentCount = LabEngine.queueData.length;
 
   // Cek Queue Underflow
@@ -323,9 +381,16 @@ export function handleQueueDequeue() {
       "Antrean kosong (0 elemen). Tidak ada data di posisi FRONT yang dapat dikeluarkan."
     );
     if (window.showAppToast) window.showAppToast("Queue Underflow! Antrean kosong.", "error");
+    recordLabOp("queue", "underflow");
     return;
   }
 
+  // Animasikan elemen FRONT keluar ke kiri, lalu proses DEQUEUE
+  const queueWrapper = document.getElementById("queue-slots-wrapper");
+  animateThen(queueWrapper ? queueWrapper.children[0] : null, "rl-anim-dequeue", performQueueDequeue);
+}
+
+function performQueueDequeue() {
   // Hapus elemen paling depan (FIFO)
   const dequeued = LabEngine.queueData.shift();
 
@@ -341,6 +406,7 @@ export function handleQueueDequeue() {
   if (window.showAppToast) window.showAppToast(`DEQUEUE('${dequeued}') keluar dari FRONT.`, "info");
 
   renderLabState();
+  recordLabOp("queue", "dequeue");
 }
 
 export function handleQueueFrontRearCheck() {
@@ -368,12 +434,14 @@ export function handleQueueFrontRearCheck() {
   );
 
   if (window.showAppToast) window.showAppToast(`FRONT: "${frontVal}" | REAR: "${rearVal}"`, "info");
+  recordLabOp("queue", "check");
 }
 
 /**
  * 5. RESET DATA STRUKTUR
  */
 export function handleResetStructure() {
+  if (LabEngine.busy) return;
   const isStack = LabEngine.currentMode === "stack";
   if (isStack) {
     LabEngine.stackData = [];
@@ -590,7 +658,7 @@ function renderStackDOM() {
     nodeEl.innerHTML = `
       <div class="flex items-center gap-3">
         <span class="font-label-md text-xs px-2 py-0.5 rounded-md ${isTop ? "bg-secondary text-on-secondary font-bold" : "bg-surface-container text-on-surface-variant font-semibold"}">[${idx}]</span>
-        <span class="font-headline-md text-sm font-bold text-primary truncate max-w-[130px] sm:max-w-[160px]">${val}</span>
+        <span class="font-headline-md text-sm font-bold text-primary truncate max-w-[130px] sm:max-w-[160px]">${escapeHtml(val)}</span>
       </div>
       <div class="flex items-center gap-1.5">
         ${isTop 
@@ -619,6 +687,7 @@ function renderStackDOM() {
       pointerPill.style.opacity = "1";
       // Offset per item (kurang lebih 56px per slot + gap)
       const bottomPos = 16 + ((count - 1) * 58);
+      pointerPill.style.transitionDuration = `${LabEngine.animSpeedMs}ms`;
       pointerPill.style.bottom = `${bottomPos}px`;
       if (addressTop) addressTop.textContent = `Idx: ${count - 1}`;
     }
@@ -658,7 +727,7 @@ function renderQueueDOM() {
         </span>
         <span class="font-label-md text-[9px] text-on-surface-variant font-mono">0x00${idx + 1}B</span>
       </div>
-      <span class="font-headline-md text-xs font-bold text-primary truncate">${val}</span>
+      <span class="font-headline-md text-xs font-bold text-primary truncate">${escapeHtml(val)}</span>
       <div class="flex items-center justify-between">
         <span class="font-label-md text-[9px] ${isFront ? 'text-error font-bold' : isRear ? 'text-secondary font-bold' : 'text-on-surface-variant font-medium'}">
           ${isFront ? 'Prioritas Keluar' : isRear ? 'Baru Masuk' : 'Dalam Antrean'}
@@ -693,7 +762,7 @@ export function appendTerminalLog(message, colorClass = "text-secondary-fixed") 
   logRow.className = "flex items-start gap-2 leading-relaxed text-xs";
   logRow.innerHTML = `
     <span class="text-tertiary-fixed font-mono shrink-0 select-none">${getTimestamp()}</span>
-    <span class="${colorClass}">${message}</span>
+    <span class="${colorClass}">${escapeHtml(message)}</span>
   `;
 
   terminal.appendChild(logRow);

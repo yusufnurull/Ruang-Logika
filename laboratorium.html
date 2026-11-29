@@ -527,6 +527,107 @@
           </div>
         </div>
 
+        <!-- MISI PRAKTIKUM & LKPD VIRTUAL (Lembar Kerja Peserta Didik) -->
+        <section id="lab-lkpd" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start scroll-mt-20">
+
+          <!-- Misi Praktikum (tercentang otomatis dari aktivitas simulasi) -->
+          <div class="lg:col-span-4 bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
+            <div class="flex items-center justify-between pb-2 border-b border-outline-variant/30">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">checklist</span>
+                <span class="font-headline-md text-sm font-bold text-primary">Misi Praktikum</span>
+              </div>
+              <span id="lab-mission-count" class="font-label-md text-[10px] px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-bold">0/8 Misi</span>
+            </div>
+            <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Misi tercentang otomatis saat kamu menjalankan operasi pada simulator di atas. Setiap misi baru memberi <strong>+10 XP</strong>.</p>
+            <div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+              <div id="lab-mission-bar" class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 0%;"></div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <span class="font-label-md text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Stack (LIFO)</span>
+              <ul id="lab-missions-stack" class="flex flex-col gap-1.5 text-xs"></ul>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <span class="font-label-md text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Queue (FIFO)</span>
+              <ul id="lab-missions-queue" class="flex flex-col gap-1.5 text-xs"></ul>
+            </div>
+          </div>
+
+          <!-- LKPD Virtual -->
+          <div class="lg:col-span-8 bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-outline-variant/30">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">edit_note</span>
+                <div class="flex flex-col">
+                  <span class="font-headline-md text-sm font-bold text-primary">LKPD Virtual: Lembar Observasi Simulasi</span>
+                  <span class="font-label-md text-[10px] text-on-surface-variant">Catat hasil pengamatanmu sesuai skenario eksplorasi berikut.</span>
+                </div>
+              </div>
+              <span id="lkpd-status-chip" class="font-label-md text-[10px] px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-bold w-fit">BELUM DIKIRIM</span>
+            </div>
+            <p id="lkpd-guest-note" class="hidden font-label-md text-[11px] px-3 py-2 rounded-lg bg-tertiary-fixed/40 text-on-tertiary-fixed">Kamu belum masuk akun. LKPD tetap tersimpan di perangkat ini, tetapi <a href="login.html?next=laboratorium.html" class="underline font-bold">masuk akun</a> agar jawabanmu tercatat di Dashboard Guru.</p>
+            <div class="flex flex-col gap-3">
+                <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2" data-lkpd-item="q1">
+                  <div class="flex items-start justify-between gap-2 flex-wrap">
+                    <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-start gap-1.5">
+                      <span class="font-label-md text-[10px] px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold shrink-0 mt-0.5">1</span>
+                      <span>Stack Overflow</span>
+                    </span>
+                    <span data-lkpd-obs class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-bold">Picu Stack Overflow di mode Stack</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Isi tumpukan sampai penuh (5 elemen), lalu coba PUSH elemen ke-6. Apa yang terjadi dan mengapa hal itu terjadi?</p>
+                  <textarea data-lkpd-answer="q1" rows="2" maxlength="600" placeholder="Tuliskan hasil observasimu di sini..." class="w-full bg-surface-container-lowest text-on-surface font-body-sm text-xs sm:text-sm px-3 py-2 rounded-lg border border-outline-variant/40 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all resize-y"></textarea>
+                </div>
+                <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2" data-lkpd-item="q2">
+                  <div class="flex items-start justify-between gap-2 flex-wrap">
+                    <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-start gap-1.5">
+                      <span class="font-label-md text-[10px] px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold shrink-0 mt-0.5">2</span>
+                      <span>Prinsip LIFO</span>
+                    </span>
+                    <span data-lkpd-obs class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-bold">Lakukan PUSH dan POP di mode Stack</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Lakukan PUSH beberapa data berbeda, lalu POP satu kali. Data mana yang keluar? Hubungkan hasil pengamatanmu dengan prinsip LIFO.</p>
+                  <textarea data-lkpd-answer="q2" rows="2" maxlength="600" placeholder="Tuliskan hasil observasimu di sini..." class="w-full bg-surface-container-lowest text-on-surface font-body-sm text-xs sm:text-sm px-3 py-2 rounded-lg border border-outline-variant/40 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all resize-y"></textarea>
+                </div>
+                <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2" data-lkpd-item="q3">
+                  <div class="flex items-start justify-between gap-2 flex-wrap">
+                    <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-start gap-1.5">
+                      <span class="font-label-md text-[10px] px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold shrink-0 mt-0.5">3</span>
+                      <span>Prinsip FIFO</span>
+                    </span>
+                    <span data-lkpd-obs class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-bold">Lakukan ENQUEUE dan DEQUEUE di mode Queue</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Pindah ke mode Queue. ENQUEUE beberapa data, lalu DEQUEUE satu kali. Data mana yang keluar dan di mana posisi FRONT sekarang?</p>
+                  <textarea data-lkpd-answer="q3" rows="2" maxlength="600" placeholder="Tuliskan hasil observasimu di sini..." class="w-full bg-surface-container-lowest text-on-surface font-body-sm text-xs sm:text-sm px-3 py-2 rounded-lg border border-outline-variant/40 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all resize-y"></textarea>
+                </div>
+                <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2" data-lkpd-item="q4">
+                  <div class="flex items-start justify-between gap-2 flex-wrap">
+                    <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-start gap-1.5">
+                      <span class="font-label-md text-[10px] px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold shrink-0 mt-0.5">4</span>
+                      <span>Perbandingan</span>
+                    </span>
+                    <span data-lkpd-obs class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-bold">Gunakan mode Stack dan mode Queue</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Berdasarkan pengamatanmu, apa perbedaan pintu masuk dan keluar data pada Stack dan Queue? Berikan satu contoh penerapan masing-masing dalam kehidupan sehari-hari.</p>
+                  <textarea data-lkpd-answer="q4" rows="2" maxlength="600" placeholder="Tuliskan hasil observasimu di sini..." class="w-full bg-surface-container-lowest text-on-surface font-body-sm text-xs sm:text-sm px-3 py-2 rounded-lg border border-outline-variant/40 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all resize-y"></textarea>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline-variant/30">
+              <span id="lkpd-save-info" class="font-label-md text-[11px] text-on-surface-variant">Jawaban tersimpan otomatis sebagai draf.</span>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button type="button" id="btn-lkpd-save" class="px-4 py-2.5 rounded-lg bg-surface-container-high text-on-surface font-headline-md text-xs font-semibold hover:bg-surface-container-highest transition flex items-center justify-center gap-1.5 border border-outline-variant/30 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">save</span>
+                  <span>Simpan Draf</span>
+                </button>
+                <button type="button" id="btn-lkpd-submit" class="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold hover:bg-secondary/90 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">send</span>
+                  <span id="btn-lkpd-submit-text">Kirim LKPD ke Guru</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
       </div>
     </div>
   </main>
@@ -596,5 +697,6 @@
   <!-- Module Scripts -->
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/lab.js"></script>
+  <script type="module" src="js/lkpd.js"></script>
 </body>
 </html>

@@ -305,7 +305,11 @@
 
   <!-- Script Module Autentikasi -->
   <script type="module">
-    import { loginUser, loginWithGoogle, redirectBasedOnRole } from "./js/auth.js";
+    import { loginUser, loginWithGoogle, redirectBasedOnRole, requestPasswordReset } from "./js/auth.js";
+    import { getSession, roleLabel } from "./js/store.js";
+
+    const params = new URLSearchParams(window.location.search);
+    const nextPage = params.get('next');
 
     window.togglePasswordVisibility = function() {
       const passwordInput = document.getElementById('passwordInput');
@@ -325,12 +329,17 @@
       showNotification('info', 'Akun Demo: ' + roleLabel, 'Kredensial otomatis terisi. Klik tombol Masuk.');
     };
 
-    window.notifyResetPassword = function() {
+    window.notifyResetPassword = async function() {
       const email = document.getElementById('emailInput').value.trim();
-      if (email) {
-        showNotification('info', 'Tautan Pemulihan Dikirim', 'Tautan reset sandi telah dikirimkan ke: ' + email);
-      } else {
+      if (!email) {
         showNotification('error', 'Masukkan Email', 'Ketik email Anda terlebih dahulu pada form di atas.');
+        return;
+      }
+      const result = await requestPasswordReset(email);
+      if (result.success) {
+        showNotification('info', 'Pemulihan Kata Sandi', result.message);
+      } else {
+        showNotification('error', 'Pemulihan Gagal', result.error);
       }
     };
 
@@ -367,12 +376,13 @@
       btn.disabled = true;
       btnText.innerText = "Memverifikasi Kredensial...";
 
-      const result = await loginUser(email, password);
+      const remember = document.getElementById('rememberMe').checked;
+      const result = await loginUser(email, password, remember);
 
       if (result.success) {
-        showNotification('success', 'Kredensial Terverifikasi!', 'Selamat datang! Mengalihkan ke dashboard...');
+        showNotification('success', 'Kredensial Terverifikasi!', `Selamat datang, ${result.user.namaLengkap}! Mengalihkan...`);
         setTimeout(() => {
-          redirectBasedOnRole(result.user.role);
+          redirectBasedOnRole(result.user.role, nextPage);
         }, 800);
       } else {
         btn.disabled = false;
@@ -387,10 +397,24 @@
       if (result.success) {
         showNotification('success', 'Login Berhasil!', 'Sesi Google berhasil diautentikasi.');
         setTimeout(() => {
-          redirectBasedOnRole(result.user.role);
+          redirectBasedOnRole(result.user.role, nextPage);
         }, 800);
+      } else {
+        showNotification('error', 'Google Belum Tersedia', result.error);
       }
     });
+
+    // Pesan konteks: diarahkan dari halaman terproteksi atau sudah masuk sebelumnya
+    const needRole = params.get('need');
+    const current = getSession();
+    if (needRole) {
+      const label = needRole === 'guru' ? 'Guru' : needRole === 'admin' ? 'Admin' : 'Siswa';
+      showNotification('info', `Masuk sebagai ${label}`, `Halaman ${nextPage || 'dashboard'} hanya dapat dibuka oleh akun ${label}. Silakan masuk terlebih dahulu.`);
+    } else if (nextPage) {
+      showNotification('info', 'Masuk Diperlukan', 'Silakan masuk untuk melanjutkan ke halaman yang dituju.');
+    } else if (current) {
+      showNotification('info', `Sedang masuk: ${current.namaLengkap}`, `Peran ${roleLabel(current.role)}. Masuk dengan akun lain untuk berganti sesi.`);
+    }
   </script>
 </body>
 </html>
