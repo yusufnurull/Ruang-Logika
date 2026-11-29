@@ -4,6 +4,7 @@
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
   <title>Ruang Logika — Platform Pembelajaran Interaktif Struktur Data & Algoritma SMA</title>
+  <link rel="icon" type="image/svg+xml" href="/Ruang-Logika/assets/favicon-Beltn1uM.svg"/>
   <meta name="description" content="Platform Pembelajaran Interaktif Struktur Data & Algoritma untuk Generasi Digital SMA. Pengembang: Yusuf Nurul Huda."/>
   <meta property="og:title" content="Ruang Logika — Platform Pembelajaran Interaktif Struktur Data & Algoritma SMA"/>
   <meta property="og:description" content="Platform Pembelajaran Interaktif Struktur Data & Algoritma SMA - Pengembang: Yusuf Nurul Huda"/>
@@ -88,10 +89,10 @@
       }
     };
   </script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/main-C5lafgEi.js"></script>
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-BSB4n4qB.js">
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-Nu_i5ulm.js">
-  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-BPqYh8nd.css">
+  <script type="module" crossorigin src="/Ruang-Logika/assets/main-08B6K5xi.js"></script>
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-CIA_Gk1b.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-B3DXXYuC.js">
+  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-qTdl4Zf6.css">
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
   
@@ -125,7 +126,7 @@
       <!-- Right Header Actions (Mode Switcher, Gamification XP, & Auth Session) -->
       <div class="flex items-center gap-2 sm:gap-3">
         <!-- Role/Mode Switcher -->
-        <div class="relative">
+        <div class="relative hidden">
           <select id="modeSelector" class="font-body-sm text-xs bg-surface-container-lowest text-on-surface border border-outline-variant rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-secondary cursor-pointer shadow-sm">
             <option value="siswa" selected>Mode Siswa</option>
             <option value="guru">Mode Guru</option>
@@ -174,7 +175,7 @@
 
           <div class="flex items-center gap-4 sm:gap-6 w-full lg:w-auto justify-between lg:justify-end">
             <div class="flex flex-col gap-1 min-w-[180px] sm:min-w-[220px]">
-              <div class="flex justify-between items-center text-xs font-label-md">
+              <div class="flex justify-between items-center gap-2 text-xs font-label-md">
                 <span class="text-on-surface-variant">Progres Pekan Ini</span>
                 <span id="home-weekly-text" class="font-bold text-secondary">850 / 1.000 XP (85%)</span>
               </div>
@@ -183,7 +184,7 @@
               </div>
             </div>
             <a href="tantangan.html" class="px-4 py-2 bg-primary text-on-primary rounded-lg font-headline-md text-xs sm:text-sm hover:bg-primary-container transition-all flex items-center gap-1 shadow-sm flex-shrink-0">
-              <span>Tantangan Harian</span>
+              <span>Tantangan Kasus</span>
               <span class="material-symbols-outlined text-sm">arrow_forward</span>
             </a>
           </div>
@@ -224,19 +225,19 @@
               </a>
             </div>
 
-            <!-- Social Proof Stats Mini -->
+            <!-- Ringkasan Isi Modul -->
             <div class="grid grid-cols-3 gap-3 pt-4 border-t border-outline-variant/30">
               <div class="flex flex-col">
-                <span class="font-display-lg text-xl sm:text-2xl font-extrabold text-primary leading-tight">1.250+</span>
-                <span class="font-body-sm text-xs text-on-surface-variant">Siswa Aktif Belajar</span>
+                <span class="font-display-lg text-xl sm:text-2xl font-extrabold text-primary leading-tight">7 Pos</span>
+                <span class="font-body-sm text-xs text-on-surface-variant">Peta Belajar Bertahap</span>
               </div>
               <div class="flex flex-col">
                 <span class="font-display-lg text-xl sm:text-2xl font-extrabold text-secondary leading-tight">4 Modul</span>
                 <span class="font-body-sm text-xs text-on-surface-variant">Struktur Data Rinci</span>
               </div>
               <div class="flex flex-col">
-                <span class="font-display-lg text-xl sm:text-2xl font-extrabold text-tertiary-container text-tertiary-fixed-dim leading-tight">98%</span>
-                <span class="font-body-sm text-xs text-on-surface-variant">Tingkat Pemahaman</span>
+                <span class="font-display-lg text-xl sm:text-2xl font-extrabold text-tertiary-container text-tertiary-fixed-dim leading-tight">4 Kasus</span>
+                <span class="font-body-sm text-xs text-on-surface-variant">Studi Kasus Nyata</span>
               </div>
             </div>
           </div>
@@ -515,7 +516,7 @@
                 Ingin Menguji Logika Pemrogramanmu Secara Langsung?
               </h2>
               <p class="font-body-md text-sm text-on-primary-container max-w-xl leading-relaxed">
-                Gunakan visualizer interaktif Ruang Logika untuk melihat step-by-step eksekusi pointer, memory leaks, dan operasi tree balancing secara grafis. Dirancang khusus untuk mempermudah siswa memahami apa yang terjadi di balik layar baris kode.
+                Gunakan visualizer interaktif Ruang Logika untuk melihat langkah demi langkah operasi Push, Pop, Peek, Enqueue, dan Dequeue, termasuk kondisi overflow dan underflow, secara grafis. Dirancang khusus untuk mempermudah siswa memahami apa yang terjadi di balik layar baris kode.
               </p>
               <div class="flex flex-wrap items-center gap-3 pt-2">
                 <a class="px-5 py-2.5 bg-secondary text-on-secondary rounded-lg font-headline-md text-xs sm:text-sm font-bold shadow-md hover:bg-secondary/90 transition flex items-center gap-2" href="laboratorium.html">
@@ -532,7 +533,7 @@
             <div class="lg:col-span-5 bg-surface-container-lowest/10 backdrop-blur-md rounded-xl p-4 flex flex-col gap-3 border border-white/10">
               <div class="flex items-center justify-between border-b border-on-primary-container/20 pb-2">
                 <span class="font-headline-md text-xs font-bold text-tertiary-fixed">Pratinjau Studi Kasus Terkini</span>
-                <span class="font-label-md text-[10px] bg-secondary/20 text-secondary-container px-2 py-0.5 rounded font-bold">Tantangan Harian</span>
+                <span class="font-label-md text-[10px] bg-secondary/20 text-secondary-container px-2 py-0.5 rounded font-bold">Tantangan Kasus</span>
               </div>
               <div class="flex flex-col gap-2">
                 <div data-href="tantangan.html#section-case3" class="p-2.5 rounded-lg bg-primary-container/50 flex items-start gap-2.5">
@@ -641,7 +642,7 @@
       <!-- Copyright Sub-bar -->
       <div class="border-t border-outline-variant/40 pt-4 flex flex-col sm:flex-row items-center justify-between gap-2">
         <p class="font-body-sm text-xs text-on-surface-variant text-center sm:text-left">
-          © 2025 Ruang Logika. Hak Cipta Dilindungi Undang-Undang. Pengembang: Yusuf Nurul Huda
+          © 2026 Ruang Logika. Hak Cipta Dilindungi Undang-Undang. Pengembang: Yusuf Nurul Huda
         </p>
         <div class="flex items-center gap-4">
           <span class="font-label-md text-xs text-on-surface-variant font-medium">SMA Kelas X • Informatika</span>
