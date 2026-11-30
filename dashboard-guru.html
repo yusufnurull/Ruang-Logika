@@ -96,7 +96,7 @@
   <script type="module" crossorigin src="/Ruang-Logika/assets/auth-Cab5Tlp2.js"></script>
   <script type="module" crossorigin src="/Ruang-Logika/assets/main-BlraISnx.js"></script>
   <script type="module" crossorigin src="/Ruang-Logika/assets/materi-guru-d5N1TYi9.js"></script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/db-CF9oImU5.js"></script>
+  <script type="module" crossorigin src="/Ruang-Logika/assets/db-DQkiqM8a.js"></script>
   <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-CiwP9iOy.css">
 </head>
 <body id="teacher-dashboard-root" class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col">
@@ -268,16 +268,19 @@
               </div>
             </button>
 
-            <div class="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex items-center gap-3.5">
-              <div class="w-11 h-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <button type="button" id="card-total-students" class="text-left bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 hover:border-secondary hover:shadow-md transition-all flex items-center gap-3.5 cursor-pointer group">
+              <div class="w-11 h-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <span class="material-symbols-outlined text-2xl">groups</span>
               </div>
               <div class="flex flex-col min-w-0">
                 <span class="font-label-md text-[10px] text-on-surface-variant uppercase tracking-wider">Siswa Terdata</span>
                 <span id="stat-total-students" class="font-code-block text-2xl font-bold text-primary mt-0.5">6 Siswa</span>
-                <span class="font-label-md text-[10px] text-on-surface-variant mt-0.5">Total akun siswa</span>
+                <span class="font-label-md text-[10px] text-secondary font-semibold mt-0.5 flex items-center gap-0.5">
+                  <span>Lihat nama siswa</span>
+                  <span class="material-symbols-outlined text-xs">person_search</span>
+                </span>
               </div>
-            </div>
+            </button>
 
             <button type="button" id="card-pass-rate" class="text-left bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 hover:border-secondary hover:shadow-md transition-all flex items-center gap-3.5 cursor-pointer group">
               <div class="w-11 h-11 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
