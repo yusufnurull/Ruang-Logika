@@ -89,12 +89,12 @@
       }
     };
   </script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/lab-DRVOWIIU.js"></script>
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-CbMZ6jCl.js">
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-p6Cynx-H.js">
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/materi-guru-Cot5jwZw.js">
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/db-BBkTwHop.js">
-  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-CNEn8FIj.css">
+  <script type="module" crossorigin src="/Ruang-Logika/assets/lab-CJr7VZao.js"></script>
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-Cab5Tlp2.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-BlraISnx.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/materi-guru-d5N1TYi9.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/db-CF9oImU5.js">
+  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-CiwP9iOy.css">
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
   
@@ -151,91 +151,43 @@
     <div class="flex flex-col w-full">
       <div class="w-[95vw] mx-auto py-8 sm:py-10 flex flex-col gap-8">
         
-        <!-- Header Title, Filter Sub-Materi & Petunjuk Lab (Posisi Paling Atas) -->
-        <div class="flex flex-col gap-4 bg-surface-container-lowest p-4 sm:p-5 rounded-xl shadow-sm border border-outline-variant/20">
-          <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-            <div class="flex flex-col">
-              <div class="flex items-center gap-2">
-                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-secondary text-on-secondary">
-                  <span class="material-symbols-outlined text-base">science</span>
-                </span>
-                <span class="font-label-md text-xs uppercase tracking-wider text-secondary font-bold">Laboratorium Virtual Interaktif</span>
-              </div>
-              <h1 class="font-headline-xl text-xl sm:text-2xl text-primary tracking-tight mt-1 font-bold">Eksplorasi Struktur Data Dinamis</h1>
-              <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant">Pilih sub-materi praktikum, ikuti Misi Praktikum di bawah, lalu catat observasi pada LKPD Virtual dinamis.</p>
+        <!-- Header Title & Mode Selection Tab Switcher -->
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-surface-container-lowest p-4 sm:p-5 rounded-xl shadow-sm border border-outline-variant/20">
+          <div class="flex flex-col">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-secondary text-on-secondary">
+                <span class="material-symbols-outlined text-base">science</span>
+              </span>
+              <span class="font-label-md text-xs uppercase tracking-wider text-secondary font-bold">Laboratorium Virtual Interaktif</span>
             </div>
-
-            <!-- Mode Switch Buttons & Petunjuk Penggunaan -->
-            <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-between lg:justify-end">
-              <button type="button" id="btn-lab-guide" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed font-headline-md text-xs sm:text-sm font-bold hover:bg-tertiary-fixed-dim shadow-xs transition cursor-pointer">
-                <span class="material-symbols-outlined text-lg">help</span>
-                <span>Petunjuk / Cara Penggunaan Lab</span>
-              </button>
-
-              <div class="flex items-center p-1 bg-surface-container rounded-xl gap-1">
-                <button id="btn-mode-stack" class="flex items-center gap-2 px-3.5 py-2 rounded-lg font-headline-md text-xs sm:text-sm bg-primary text-on-primary transition-all shadow-sm cursor-pointer">
-                  <span class="material-symbols-outlined text-lg">layers</span>
-                  <span>Mode Stack (LIFO)</span>
-                </button>
-                <button id="btn-mode-queue" class="flex items-center gap-2 px-3.5 py-2 rounded-lg font-headline-md text-xs sm:text-sm text-on-surface-variant hover:text-on-surface transition-all cursor-pointer">
-                  <span class="material-symbols-outlined text-lg">queue</span>
-                  <span>Mode Queue (FIFO)</span>
-                </button>
-              </div>
-            </div>
+            <h1 id="lab-header-title" class="font-headline-xl text-xl sm:text-2xl text-primary tracking-tight mt-1 font-bold">Pilih Laboratorium</h1>
+            <p id="lab-header-desc" class="font-body-sm text-xs sm:text-sm text-on-surface-variant">Klik salah satu kartu di bawah untuk mulai bereksperimen.</p>
           </div>
 
-          <!-- Filter / Dropdown Pemilih Sub-Materi di Bagian Paling Atas Lab -->
-          <div class="pt-3 border-t border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 flex-1">
-              <label for="lab-submateri-select" class="font-label-md text-xs font-bold text-primary uppercase tracking-wider shrink-0 flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-secondary text-base">filter_list</span>
-                <span>Pilih Sub-Materi Lab:</span>
-              </label>
-              <select id="lab-submateri-select" class="w-full sm:max-w-md bg-surface-container-low text-on-surface font-headline-md text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg border border-outline-variant/50 focus:border-secondary focus:ring-2 focus:ring-secondary/20 cursor-pointer">
-                <option value="stack">Sub-Materi 1: Stack (LIFO) — Operasi Push, Pop &amp; Peek</option>
-                <option value="queue">Sub-Materi 2: Queue (FIFO) — Antrean Enqueue, Dequeue &amp; Front/Rear</option>
-                <option value="komparasi">Sub-Materi 3: Perbandingan Stack vs Queue &amp; Kondisi Batas</option>
-              </select>
-            </div>
-            <span id="lab-submateri-hint" class="font-label-md text-[11px] px-2.5 py-1 rounded-full bg-secondary-container/50 text-on-secondary-container font-bold w-fit">
-              Fokus: Stack (LIFO)
-            </span>
+          <!-- Tombol kembali ke pilihan lab (tampil saat lab dibuka) -->
+          <button id="btn-lab-back" type="button" class="hidden items-center gap-1.5 px-4 py-2.5 rounded-xl bg-surface-container-high text-primary font-headline-md text-xs font-bold hover:bg-surface-container-highest transition cursor-pointer shrink-0">
+            <span class="material-symbols-outlined text-base">arrow_back</span>
+            <span>Pilih Lab Lain</span>
+          </button>
+
+          <!-- Mode Switch Buttons (dikendalikan kartu pilihan lab) -->
+          <div class="hidden items-center p-1 bg-surface-container rounded-xl gap-1">
+            <button id="btn-mode-stack" class="flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm bg-primary text-on-primary transition-all shadow-sm">
+              <span class="material-symbols-outlined text-lg">layers</span>
+              <span>Mode Stack (LIFO)</span>
+            </button>
+            <button id="btn-mode-queue" class="flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm text-on-surface-variant hover:text-on-surface transition-all">
+              <span class="material-symbols-outlined text-lg">queue</span>
+              <span>Mode Queue (FIFO)</span>
+            </button>
           </div>
         </div>
 
-        <!-- MISI PRAKTIKUM (Dipindah ke Posisi Atas: Di Atas Canvas/Simulator) -->
-        <section id="lab-missions-card" class="bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex flex-col gap-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-outline-variant/30">
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-secondary">checklist</span>
-              <div class="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-                <span class="font-headline-md text-sm font-bold text-primary">Misi Praktikum</span>
-                <span class="font-body-sm text-[11px] text-on-surface-variant">(Tercentang otomatis dari aktivitas simulasi &bull; +10 XP tiap misi)</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="w-28 sm:w-36 h-2 bg-surface-container rounded-full overflow-hidden">
-                <div id="lab-mission-bar" class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 0%;"></div>
-              </div>
-              <span id="lab-mission-count" class="font-label-md text-[10px] px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-bold shrink-0">0/4 Misi</span>
-            </div>
-          </div>
-
-          <div id="lab-missions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div id="lab-missions-stack-wrap" class="flex flex-col gap-1.5">
-              <span class="font-label-md text-[10px] font-bold uppercase tracking-wider text-secondary">Misi Stack (LIFO)</span>
-              <ul id="lab-missions-stack" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs"></ul>
-            </div>
-            <div id="lab-missions-queue-wrap" class="flex flex-col gap-1.5">
-              <span class="font-label-md text-[10px] font-bold uppercase tracking-wider text-on-tertiary-container">Misi Queue (FIFO)</span>
-              <ul id="lab-missions-queue" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs"></ul>
-            </div>
-          </div>
-        </section>
+        <!-- PILIHAN LABORATORIUM (diisi js/lab-menu.js) -->
+        <section id="lab-menu" class="grid grid-cols-1 md:grid-cols-3 gap-5"></section>
 
         <!-- Main Lab Workspace Grid: 25% Control Dock & 75% Visualizer Canvas -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div id="lab-view-sim" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           
           <!-- LEFT COLUMN: Control Panel & Status Dock (3 cols / ~25%) -->
           <div class="lg:col-span-3 flex flex-col gap-4">
@@ -551,40 +503,103 @@
 
         </div>
 
-        <!-- LKPD VIRTUAL DINAMIS (Mengikuti Sub-Materi Lab yang Dipilih Siswa) -->
-        <section id="lab-lkpd" class="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-4 scroll-mt-20">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-outline-variant/30">
-            <div class="flex items-center gap-2.5">
-              <span class="w-9 h-9 rounded-xl bg-secondary/15 text-secondary flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-xl">edit_note</span>
-              </span>
-              <div class="flex flex-col">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-headline-md text-sm sm:text-base font-bold text-primary">LKPD Virtual: Lembar Observasi Simulasi</span>
-                  <span id="lkpd-submateri-badge" class="font-label-md text-[10px] px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-bold">Sub-Materi: Stack (LIFO)</span>
-                </div>
-                <span id="lkpd-submateri-desc" class="font-label-md text-[11px] text-on-surface-variant">Catat hasil pengamatanmu sesuai sub-materi yang sedang aktif di simulator.</span>
+        <!-- MISI PRAKTIKUM & LKPD VIRTUAL (Lembar Kerja Peserta Didik) -->
+        <section id="lab-lkpd" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start scroll-mt-20">
+
+          <!-- Misi Praktikum (tercentang otomatis dari aktivitas simulasi) -->
+          <div class="lg:col-span-4 bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
+            <div class="flex items-center justify-between pb-2 border-b border-outline-variant/30">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">checklist</span>
+                <span class="font-headline-md text-sm font-bold text-primary">Misi Praktikum</span>
               </div>
+              <span id="lab-mission-count" class="font-label-md text-[10px] px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-bold">0/8 Misi</span>
             </div>
-            <span id="lkpd-status-chip" class="font-label-md text-[10px] px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-bold w-fit shrink-0">BELUM DIKIRIM</span>
+            <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Misi tercentang otomatis saat kamu menjalankan operasi pada simulator di atas. Setiap misi baru memberi <strong>+10 XP</strong>.</p>
+            <div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+              <div id="lab-mission-bar" class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 0%;"></div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <span class="font-label-md text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Stack (LIFO)</span>
+              <ul id="lab-missions-stack" class="flex flex-col gap-1.5 text-xs"></ul>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <span class="font-label-md text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Queue (FIFO)</span>
+              <ul id="lab-missions-queue" class="flex flex-col gap-1.5 text-xs"></ul>
+            </div>
           </div>
 
-          <p id="lkpd-guest-note" class="hidden font-label-md text-[11px] px-3 py-2 rounded-lg bg-tertiary-fixed/40 text-on-tertiary-fixed">Kamu belum masuk akun. LKPD tetap tersimpan di perangkat ini, tetapi <a href="login.html?next=laboratorium.html" class="underline font-bold">masuk akun</a> agar jawabanmu tercatat di Dashboard Guru.</p>
-
-          <!-- Container pertanyaan LKPD dinamis dirender oleh js/lkpd.js -->
-          <div id="lkpd-dynamic-questions" class="flex flex-col gap-3"></div>
-
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline-variant/30">
-            <span id="lkpd-save-info" class="font-label-md text-[11px] text-on-surface-variant">Jawaban tersimpan otomatis sebagai draf.</span>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <button type="button" id="btn-lkpd-save" class="px-4 py-2.5 rounded-lg bg-surface-container-high text-on-surface font-headline-md text-xs font-semibold hover:bg-surface-container-highest transition flex items-center justify-center gap-1.5 border border-outline-variant/30 cursor-pointer">
-                <span class="material-symbols-outlined text-base">save</span>
-                <span>Simpan Draf</span>
-              </button>
-              <button type="button" id="btn-lkpd-submit" class="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold hover:bg-secondary/90 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
-                <span class="material-symbols-outlined text-base">send</span>
-                <span id="btn-lkpd-submit-text">Kirim LKPD ke Guru</span>
-              </button>
+          <!-- LKPD Virtual -->
+          <div class="lg:col-span-8 bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-outline-variant/30">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-secondary">edit_note</span>
+                <div class="flex flex-col">
+                  <span class="font-headline-md text-sm font-bold text-primary">LKPD Virtual: Lembar Observasi Simulasi</span>
+                  <span class="font-label-md text-[10px] text-on-surface-variant">Catat hasil pengamatanmu sesuai skenario eksplorasi berikut.</span>
+                </div>
+              </div>
+              <span id="lkpd-status-chip" class="font-label-md text-[10px] px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-bold w-fit">BELUM DIKIRIM</span>
+            </div>
+            <p id="lkpd-guest-note" class="hidden font-label-md text-[11px] px-3 py-2 rounded-lg bg-tertiary-fixed/40 text-on-tertiary-fixed">Kamu belum masuk akun. LKPD tetap tersimpan di perangkat ini, tetapi <a href="login.html?next=laboratorium.html" class="underline font-bold">masuk akun</a> agar jawabanmu tercatat di Dashboard Guru.</p>
+            <div class="flex flex-col gap-3">
+                <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2" data-lkpd-item="q1">
+                  <div class="flex items-start justify-between gap-2 flex-wrap">
+                    <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-start gap-1.5">
+                      <span class="font-label-md text-[10px] px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold shrink-0 mt-0.5">1</span>
+                      <span>Stack Overflow</span>
+                    </span>
+                    <span data-lkpd-obs class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-bold">Picu Stack Overflow di mode Stack</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Isi tumpukan sampai penuh (5 elemen), lalu coba PUSH elemen ke-6. Apa yang terjadi dan mengapa hal itu terjadi?</p>
+                  <textarea data-lkpd-answer="q1" rows="2" maxlength="600" placeholder="Tuliskan hasil observasimu di sini..." class="w-full bg-surface-container-lowest text-on-surface font-body-sm text-xs sm:text-sm px-3 py-2 rounded-lg border border-outline-variant/40 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all resize-y"></textarea>
+                </div>
+                <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2" data-lkpd-item="q2">
+                  <div class="flex items-start justify-between gap-2 flex-wrap">
+                    <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-start gap-1.5">
+                      <span class="font-label-md text-[10px] px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold shrink-0 mt-0.5">2</span>
+                      <span>Prinsip LIFO</span>
+                    </span>
+                    <span data-lkpd-obs class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-bold">Lakukan PUSH dan POP di mode Stack</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Lakukan PUSH beberapa data berbeda, lalu POP satu kali. Data mana yang keluar? Hubungkan hasil pengamatanmu dengan prinsip LIFO.</p>
+                  <textarea data-lkpd-answer="q2" rows="2" maxlength="600" placeholder="Tuliskan hasil observasimu di sini..." class="w-full bg-surface-container-lowest text-on-surface font-body-sm text-xs sm:text-sm px-3 py-2 rounded-lg border border-outline-variant/40 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all resize-y"></textarea>
+                </div>
+                <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2" data-lkpd-item="q3">
+                  <div class="flex items-start justify-between gap-2 flex-wrap">
+                    <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-start gap-1.5">
+                      <span class="font-label-md text-[10px] px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold shrink-0 mt-0.5">3</span>
+                      <span>Prinsip FIFO</span>
+                    </span>
+                    <span data-lkpd-obs class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-bold">Lakukan ENQUEUE dan DEQUEUE di mode Queue</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Pindah ke mode Queue. ENQUEUE beberapa data, lalu DEQUEUE satu kali. Data mana yang keluar dan di mana posisi FRONT sekarang?</p>
+                  <textarea data-lkpd-answer="q3" rows="2" maxlength="600" placeholder="Tuliskan hasil observasimu di sini..." class="w-full bg-surface-container-lowest text-on-surface font-body-sm text-xs sm:text-sm px-3 py-2 rounded-lg border border-outline-variant/40 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all resize-y"></textarea>
+                </div>
+                <div class="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2" data-lkpd-item="q4">
+                  <div class="flex items-start justify-between gap-2 flex-wrap">
+                    <span class="font-headline-md text-xs sm:text-sm font-bold text-primary flex items-start gap-1.5">
+                      <span class="font-label-md text-[10px] px-1.5 py-0.5 rounded bg-primary text-on-primary font-bold shrink-0 mt-0.5">4</span>
+                      <span>Perbandingan</span>
+                    </span>
+                    <span data-lkpd-obs class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-bold">Gunakan mode Stack dan mode Queue</span>
+                  </div>
+                  <p class="font-body-sm text-[11px] sm:text-xs text-on-surface-variant leading-relaxed">Berdasarkan pengamatanmu, apa perbedaan pintu masuk dan keluar data pada Stack dan Queue? Berikan satu contoh penerapan masing-masing dalam kehidupan sehari-hari.</p>
+                  <textarea data-lkpd-answer="q4" rows="2" maxlength="600" placeholder="Tuliskan hasil observasimu di sini..." class="w-full bg-surface-container-lowest text-on-surface font-body-sm text-xs sm:text-sm px-3 py-2 rounded-lg border border-outline-variant/40 focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all resize-y"></textarea>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline-variant/30">
+              <span id="lkpd-save-info" class="font-label-md text-[11px] text-on-surface-variant">Jawaban tersimpan otomatis sebagai draf.</span>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <button type="button" id="btn-lkpd-save" class="px-4 py-2.5 rounded-lg bg-surface-container-high text-on-surface font-headline-md text-xs font-semibold hover:bg-surface-container-highest transition flex items-center justify-center gap-1.5 border border-outline-variant/30 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">save</span>
+                  <span>Simpan Draf</span>
+                </button>
+                <button type="button" id="btn-lkpd-submit" class="px-5 py-2.5 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold hover:bg-secondary/90 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-base">send</span>
+                  <span id="btn-lkpd-submit-text">Kirim LKPD ke Guru</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>

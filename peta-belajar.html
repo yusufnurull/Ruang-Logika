@@ -82,10 +82,10 @@
       }
     };
   </script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/peta-Bp7ZQ5H5.js"></script>
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-CbMZ6jCl.js">
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-p6Cynx-H.js">
-  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-CNEn8FIj.css">
+  <script type="module" crossorigin src="/Ruang-Logika/assets/peta-BAYZzjc6.js"></script>
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-Cab5Tlp2.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-BlraISnx.js">
+  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-CiwP9iOy.css">
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
   
@@ -201,11 +201,11 @@
           </div>
         </div>
 
-        <!-- 2-Column Responsive Split Workspace: 60% Roadmap & 40% Active Station Sidebar -->
+        <!-- Daftar Pos Belajar -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           
-          <!-- LEFT COLUMN: Interactive Node Roadmap Expedition (7 cols / ~58%) -->
-          <div class="lg:col-span-7 flex flex-col gap-4">
+          <!-- Peta pos belajar (klik kartu untuk langsung membuka halamannya) -->
+          <div class="lg:col-span-12 w-full max-w-3xl mx-auto flex flex-col gap-4">
             <div class="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-6 relative overflow-hidden">
               <div class="flex items-center justify-between pb-3 border-b border-outline-variant/20">
                 <div class="flex items-center gap-2">
@@ -379,88 +379,6 @@
 
               </div>
             </div>
-          </div>
-
-          <!-- RIGHT COLUMN: Active Station Detail Dock (5 cols / ~42%) -->
-          <div id="station-detail-dock" class="lg:col-span-5 flex flex-col gap-4 sticky top-20 scroll-mt-20">
-            
-            <!-- Pos Detail Card -->
-            <div class="bg-surface-container-lowest rounded-xl p-5 sm:p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
-              <div class="flex items-center justify-between pb-2 border-b border-outline-variant/20">
-                <span id="station-badge" class="font-label-md text-xs font-bold text-secondary uppercase tracking-wider">
-                  POS 03 • SEDANG BERJALAN
-                </span>
-                <span id="station-code" class="font-label-md text-[11px] px-2 py-0.5 rounded bg-surface-container font-mono text-on-surface-variant">
-                  MODUL-STK-03
-                </span>
-              </div>
-
-              <div>
-                <h2 id="station-title" class="font-headline-xl text-xl font-bold text-primary leading-snug">
-                  Eksperimen Lab Stack: Operasi Push &amp; Pop
-                </h2>
-                <p id="station-desc" class="font-body-md text-xs sm:text-sm text-on-surface-variant mt-1.5 leading-relaxed">
-                  Pada laboratorium virtual ini, Anda memanipulasi susunan memori bertumpuk. Cobalah memasukkan data hingga batas ambang (Push) lalu mengambil elemen teratas (Pop) untuk menganalisis perubahan pointer TOP.
-                </p>
-              </div>
-
-              <!-- Learning Indicators List -->
-              <div class="flex flex-col gap-2 pt-1">
-                <span class="font-label-md text-xs font-bold text-primary uppercase">Capaian Pembelajaran (Indikator):</span>
-                <ul id="station-outcomes" class="flex flex-col gap-1.5 text-xs text-on-surface-variant">
-                  <li class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-secondary text-sm mt-0.5">check_circle</span>
-                    <span>Mengamati mekanisme kerja LIFO pada memori tumpukan.</span>
-                  </li>
-                  <li class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-secondary text-sm mt-0.5">check_circle</span>
-                    <span>Mendeteksi kondisi Overfill (Stack Overflow) dan Kosong (Underflow).</span>
-                  </li>
-                  <li class="flex items-start gap-2">
-                    <span class="material-symbols-outlined text-secondary text-sm mt-0.5">check_circle</span>
-                    <span>Menghubungkan operasi tumpukan dengan eksekusi call-stack program.</span>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Langkah Penyelesaian Pos (diisi js/peta.js dari progres nyata) -->
-              <div class="flex flex-col gap-2 pt-1">
-                <div class="flex items-center justify-between">
-                  <span class="font-label-md text-xs font-bold text-primary uppercase">Langkah Penyelesaian Pos:</span>
-                  <span id="station-steps-count" class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold">0/0</span>
-                </div>
-                <ul id="station-steps" class="flex flex-col gap-1.5 text-xs text-on-surface-variant"></ul>
-              </div>
-
-              <!-- Estimated Time & Reward Box -->
-              <div class="grid grid-cols-2 gap-3 pt-2">
-                <div class="p-3 bg-surface-container rounded-lg flex flex-col">
-                  <span class="font-label-md text-[10px] text-on-surface-variant">Estimasi Waktu:</span>
-                  <span id="station-time" class="font-headline-md text-sm font-bold text-primary mt-0.5">⏱ 25 Menit</span>
-                </div>
-                <div class="p-3 bg-surface-container rounded-lg flex flex-col">
-                  <span class="font-label-md text-[10px] text-on-surface-variant">Hadiah Capaian:</span>
-                  <span id="station-xp" class="font-headline-md text-sm font-bold text-secondary mt-0.5">⚡ +150 XP</span>
-                </div>
-              </div>
-
-              <!-- Direct Actions -->
-              <div class="flex flex-col gap-2 pt-2">
-                <a id="station-cta-link" href="laboratorium.html" class="w-full py-2.5 px-4 rounded-lg bg-secondary text-on-secondary font-headline-md text-sm font-bold text-center shadow-md hover:bg-secondary/90 transition flex items-center justify-center gap-2">
-                  <span class="material-symbols-outlined text-base">play_arrow</span>
-                  <span id="station-cta-text">Lanjutkan ke Lab Stack</span>
-                </a>
-                <a id="station-materi-link" href="materi.html?pos=1&bab=bab1" class="hidden w-full py-2 px-3 rounded-lg bg-primary-container/10 hover:bg-primary-container/20 text-primary font-headline-md text-xs font-bold text-center transition items-center justify-center gap-1.5 border border-primary/20">
-                  <span class="material-symbols-outlined text-base text-secondary">auto_stories</span>
-                  <span id="station-materi-text">Baca Materi Pos Ini</span>
-                </a>
-                <button type="button" id="station-bookmark-btn" onclick="handleBookmarkStation()" class="w-full py-2 px-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-headline-md text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 border border-outline-variant/30">
-                  <span id="station-bookmark-icon" class="material-symbols-outlined text-base">bookmark_add</span>
-                  <span id="station-bookmark-text">Simpan ke Buku Catatan</span>
-                </button>
-              </div>
-            </div>
-
           </div>
 
         </div>
