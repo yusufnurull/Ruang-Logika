@@ -9,6 +9,7 @@ rules_version = '2';
 //  - Siswa  : membaca & menulis data miliknya sendiri saja.
 //  - Guru   : membaca data semua pengguna, progres, dan nilai; mengirim pesan.
 //  - Admin  : seperti guru + mengubah/menghapus akun dan mengatur kode akses.
+//  - Materi tambahan dari guru: yang berstatus "terbit" dapat dibaca siapa saja.
 //  - Daftar sebagai guru/admin wajib memakai kode akses yang benar.
 // ===========================================================================
 service cloud.firestore {
@@ -72,6 +73,16 @@ service cloud.firestore {
         || (signedIn() && resource.data.toUid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']));
       allow delete: if isStaff();
+    }
+
+    // Materi tambahan dari guru (Dashboard Guru › Kelola Materi)
+    match /materi_guru/{materiId} {
+      allow read: if resource.data.status == 'terbit' || isStaff();
+      allow create: if isStaff() && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isStaff()
+        && (resource.data.authorUid == request.auth.uid || isAdmin())
+        && request.resource.data.authorUid == resource.data.authorUid;
+      allow delete: if isStaff() && (resource.data.authorUid == request.auth.uid || isAdmin());
     }
 
     // Pengaturan (kode akses pendaftaran guru/admin)

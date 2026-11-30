@@ -62,7 +62,12 @@ export async function registerUser({ namaLengkap, email, password, role = "siswa
       console.warn("Registrasi Firebase gagal:", error.code || error);
       // Batalkan akun login yang terlanjur dibuat agar email bisa dipakai lagi
       if (cred) await cred.user.delete().catch(() => authApi.signOut(auth).catch(() => {}));
-      if (error.code === "permission-denied" && role !== "siswa") return invalidCode;
+      if (error.code === "permission-denied" && role !== "siswa") {
+        return {
+          success: false,
+          error: `Pendaftaran ${role} ditolak database. Periksa kode akses; bila kode sudah benar, pastikan aturan keamanan Firestore (firestore.rules) sudah di-Publish.`
+        };
+      }
       return { success: false, error: mapAuthError(error.code) || error.message };
     }
   }

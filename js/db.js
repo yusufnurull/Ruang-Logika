@@ -18,6 +18,7 @@ import {
   fetchAllLearningProgress, pullAllNotifications, measureCloudLatency, updateUserCloud, deleteUserCloud,
   createUserCloud, sendResetEmail, loadAccessCodes, saveAccessCodes
 } from "./cloud.js";
+import { initTeacherMateriManager } from "./materi-guru.js";
 import { computeState } from "./progress.js";
 import { protectPage } from "./auth.js";
 import { showAppToast } from "./main.js";
@@ -429,6 +430,7 @@ export async function initTeacherDashboard() {
   const importBtn = document.getElementById("btn-import-report");
   if (importBtn) importBtn.addEventListener("click", importReportFlow);
 
+  initTeacherMateriManager(showAppToast);
   await loadTeacherData();
 }
 
