@@ -11,13 +11,15 @@
  * tetap ringan dan tidak bergantung pada koneksi ke server Firebase.
  */
 
+// Kunci web Firebase memang bersifat publik; keamanan data dijaga oleh firestore.rules.
+// Untuk kembali ke mode lokal, ganti apiKey menjadi "YOUR_API_KEY_HERE".
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY_HERE",
-  authDomain: "ruang-logika-sma.firebaseapp.com",
-  projectId: "ruang-logika-sma",
-  storageBucket: "ruang-logika-sma.appspot.com",
-  messagingSenderId: "123456789012",
-  appId: "1:123456789012:web:abcdef1234567890"
+  apiKey: "AIzaSyCsPFXxM7mnDHK9pBuoft-bnWheJ33wks8",
+  authDomain: "ruang-logika.firebaseapp.com",
+  projectId: "ruang-logika",
+  storageBucket: "ruang-logika.firebasestorage.app",
+  messagingSenderId: "551267800965",
+  appId: "1:551267800965:web:b28476ba8075d9450e96ec"
 };
 
 // Cek apakah kredensial masih placeholder
@@ -29,7 +31,9 @@ let loadingPromise = null;
 /**
  * Memuat Firebase secara malas (lazy). Mengembalikan null jika belum dikonfigurasi
  * atau gagal dimuat (misal tidak ada internet) sehingga aplikasi otomatis memakai mode lokal.
- * @returns {Promise<null | {app:any, auth:any, db:any, authApi:any, fsApi:any}>}
+ * Menunggu status login Firebase dipulihkan terlebih dahulu (authStateReady) agar
+ * setiap permintaan ke Firestore sudah membawa identitas pengguna.
+ * @returns {Promise<null | {app:any, auth:any, db:any, appApi:any, authApi:any, fsApi:any}>}
  */
 export function getFirebase() {
   if (!isConfigured) return Promise.resolve(null);
@@ -45,8 +49,15 @@ export function getFirebase() {
       const app = appApi.initializeApp(firebaseConfig);
       const auth = authApi.getAuth(app);
       const db = fsApi.getFirestore(app);
+      // Khusus pengujian lokal dengan Firebase Emulator (tidak aktif di website)
+      const emu = typeof window !== "undefined" ? window.RL_FIREBASE_EMULATOR : null;
+      if (emu) {
+        authApi.connectAuthEmulator(auth, `http://${emu.host}:${emu.authPort}`, { disableWarnings: true });
+        fsApi.connectFirestoreEmulator(db, emu.host, emu.firestorePort);
+      }
+      await auth.authStateReady();
       console.log("Ruang Logika: Firebase terinisialisasi secara aktif.");
-      return { app, auth, db, authApi, fsApi };
+      return { app, auth, db, appApi, authApi, fsApi };
     } catch (error) {
       console.warn("Ruang Logika: Firebase gagal dimuat, beralih ke mode lokal.", error);
       return null;

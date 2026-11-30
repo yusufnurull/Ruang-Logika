@@ -5,13 +5,19 @@
  * Pengembang: Yusuf Nurul Huda
  */
 
-import { getFirebase } from "./firebase-config.js";
+import { getFirebase, isConfigured } from "./firebase-config.js";
+import { syncNow } from "./cloud.js";
 import {
   createLocalUser, verifyLocalLogin, setSession, clearSession, getSession, mergeGuestInto,
   getSettings, upsertExternalUser, publicUser, dashboardUrlFor, findUserByEmail
 } from "./store.js";
 
 const ALL_ROLES = ["siswa", "guru", "admin"];
+// Mode Firebase tetapi SDK gagal dimuat (offline / jaringan memblokir): jangan diam-diam membuat akun lokal
+const OFFLINE_ERROR = {
+  success: false,
+  error: "Tidak dapat terhubung ke server Ruang Logika (Firebase). Periksa koneksi internet lalu coba lagi."
+};
 
 /**
  * Registrasi Siswa / Guru / Admin baru
@@ -19,22 +25,21 @@ const ALL_ROLES = ["siswa", "guru", "admin"];
  */
 export async function registerUser({ namaLengkap, email, password, role = "siswa", kelas = "Kelas X-1", accessCode = "", remember = true }) {
   role = ALL_ROLES.includes(role) ? role : "siswa";
-
-  if (role !== "siswa") {
-    const expected = String(getSettings().accessCodes[role] || "").trim().toUpperCase();
-    if (!expected || String(accessCode || "").trim().toUpperCase() !== expected) {
-      return {
-        success: false,
-        error: `Kode akses ${role === "guru" ? "guru" : "admin"} tidak valid. Minta kode pendaftaran kepada admin laboratorium.`
-      };
-    }
-  }
+  const code = String(accessCode || "").trim().toUpperCase();
+  const invalidCode = {
+    success: false,
+    error: `Kode akses ${role === "guru" ? "guru" : "admin"} tidak valid. Minta kode pendaftaran kepada admin laboratorium.`
+  };
 
   const fb = await getFirebase();
   if (fb) {
+    // Mode Firebase: kode akses diperiksa oleh aturan keamanan Firestore
+    if (role !== "siswa" && !code) return invalidCode;
+    const { auth, db, authApi, fsApi } = fb;
+    let cred = null;
     try {
-      const { auth, db, authApi, fsApi } = fb;
-      const cred = await authApi.createUserWithEmailAndPassword(auth, email, password);
+      await authApi.setPersistence(auth, remember ? authApi.browserLocalPersistence : authApi.browserSessionPersistence);
+      cred = await authApi.createUserWithEmailAndPassword(auth, String(email).trim(), password);
       await authApi.updateProfile(cred.user, { displayName: namaLengkap });
       const userData = {
         uid: cred.user.uid,
@@ -45,17 +50,28 @@ export async function registerUser({ namaLengkap, email, password, role = "siswa
         status: "aktif",
         createdAt: new Date().toISOString()
       };
-      await fsApi.setDoc(fsApi.doc(db, "users", cred.user.uid), { ...userData, lastLogin: fsApi.serverTimestamp() });
+      const ref = fsApi.doc(db, "users", cred.user.uid);
+      await fsApi.setDoc(ref, { ...userData, ...(role !== "siswa" ? { kodeAkses: code } : {}), lastLogin: fsApi.serverTimestamp() });
+      if (role !== "siswa") await fsApi.updateDoc(ref, { kodeAkses: fsApi.deleteField() }).catch(() => {});
       upsertExternalUser({ ...userData, firebase: true });
       setSession({ ...userData, firebase: true }, remember);
       mergeGuestInto(userData.uid);
+      await syncNow();
       return { success: true, user: userData };
     } catch (error) {
-      console.error("Registrasi Firebase gagal:", error);
+      console.warn("Registrasi Firebase gagal:", error.code || error);
+      // Batalkan akun login yang terlanjur dibuat agar email bisa dipakai lagi
+      if (cred) await cred.user.delete().catch(() => authApi.signOut(auth).catch(() => {}));
+      if (error.code === "permission-denied" && role !== "siswa") return invalidCode;
       return { success: false, error: mapAuthError(error.code) || error.message };
     }
   }
 
+  if (isConfigured) return OFFLINE_ERROR;
+  if (role !== "siswa") {
+    const expected = String(getSettings().accessCodes[role] || "").trim().toUpperCase();
+    if (!expected || code !== expected) return invalidCode;
+  }
   const result = await createLocalUser({ namaLengkap, email, password, role, kelas });
   if (!result.success) return result;
   setSession(result.user, remember);
@@ -71,33 +87,25 @@ export async function loginUser(email, password, remember = true) {
   if (fb) {
     try {
       const { auth, db, authApi, fsApi } = fb;
-      const cred = await authApi.signInWithEmailAndPassword(auth, email, password);
+      await authApi.setPersistence(auth, remember ? authApi.browserLocalPersistence : authApi.browserSessionPersistence);
+      const cred = await authApi.signInWithEmailAndPassword(auth, String(email).trim(), password);
       const ref = fsApi.doc(db, "users", cred.user.uid);
       const snap = await fsApi.getDoc(ref);
-      let userData;
-      if (snap.exists()) {
-        userData = snap.data();
-        if (userData.status === "nonaktif") {
-          await authApi.signOut(auth);
-          return { success: false, error: "Akun ini dinonaktifkan oleh admin. Hubungi admin laboratorium." };
-        }
-        fsApi.updateDoc(ref, { lastLogin: fsApi.serverTimestamp() }).catch(() => {});
-      } else {
-        userData = {
-          uid: cred.user.uid,
-          namaLengkap: cred.user.displayName || "Siswa Ruang Logika",
-          email: cred.user.email,
-          role: "siswa",
-          kelas: "Kelas X-1",
-          status: "aktif",
-          createdAt: new Date().toISOString()
-        };
-        await fsApi.setDoc(ref, userData);
+      if (!snap.exists()) {
+        await authApi.signOut(auth);
+        return { success: false, error: "Data akun ini tidak ditemukan (mungkin telah dihapus admin). Hubungi admin laboratorium." };
       }
-      const pub = { ...userData, uid: cred.user.uid, firebase: true };
+      const { kodeAkses, ...userData } = snap.data();
+      if (userData.status === "nonaktif") {
+        await authApi.signOut(auth);
+        return { success: false, error: "Akun ini dinonaktifkan oleh admin. Hubungi admin laboratorium." };
+      }
+      fsApi.updateDoc(ref, { lastLogin: fsApi.serverTimestamp() }).catch(() => {});
+      const pub = { ...userData, lastLogin: new Date().toISOString(), uid: cred.user.uid, firebase: true };
       upsertExternalUser(pub);
       setSession(pub, remember);
       mergeGuestInto(pub.uid);
+      await syncNow();
       return { success: true, user: pub };
     } catch (error) {
       console.error("Login Firebase gagal:", error);
@@ -105,6 +113,7 @@ export async function loginUser(email, password, remember = true) {
     }
   }
 
+  if (isConfigured) return OFFLINE_ERROR;
   const result = await verifyLocalLogin(email, password);
   if (!result.success) return result;
   setSession(result.user, remember);
@@ -125,6 +134,7 @@ export async function loginWithGoogle() {
   }
   try {
     const { auth, db, authApi, fsApi } = fb;
+    await authApi.setPersistence(auth, authApi.browserLocalPersistence);
     const provider = new authApi.GoogleAuthProvider();
     const result = await authApi.signInWithPopup(auth, provider);
     const ref = fsApi.doc(db, "users", result.user.uid);
@@ -142,12 +152,19 @@ export async function loginWithGoogle() {
       };
       await fsApi.setDoc(ref, userData);
     } else {
-      userData = snap.data();
+      const { kodeAkses, ...data } = snap.data();
+      userData = data;
+      if (userData.status === "nonaktif") {
+        await authApi.signOut(auth);
+        return { success: false, error: "Akun ini dinonaktifkan oleh admin. Hubungi admin laboratorium." };
+      }
+      fsApi.updateDoc(ref, { lastLogin: fsApi.serverTimestamp() }).catch(() => {});
     }
-    const pub = { ...userData, uid: result.user.uid, firebase: true };
+    const pub = { ...userData, lastLogin: new Date().toISOString(), uid: result.user.uid, firebase: true };
     upsertExternalUser(pub);
     setSession(pub, true);
     mergeGuestInto(pub.uid);
+    await syncNow();
     return { success: true, user: pub };
   } catch (error) {
     console.error("Google Auth gagal:", error);
@@ -248,7 +265,18 @@ function mapAuthError(code) {
     case "auth/network-request-failed":
       return "Koneksi jaringan terputus. Harap periksa koneksi internet Anda.";
     case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
       return "Jendela masuk Google ditutup sebelum selesai.";
+    case "auth/popup-blocked":
+      return "Jendela masuk Google diblokir browser. Izinkan pop-up untuk situs ini lalu coba lagi.";
+    case "auth/unauthorized-domain":
+      return "Domain website ini belum diizinkan di Firebase (Authentication › Settings › Authorized domains).";
+    case "auth/operation-not-allowed":
+      return "Metode masuk ini belum diaktifkan di Firebase Console (Authentication › Sign-in method).";
+    case "auth/too-many-requests":
+      return "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.";
+    case "permission-denied":
+      return "Akses ke database ditolak. Pastikan aturan keamanan Firestore sudah dipasang.";
     default:
       return null;
   }

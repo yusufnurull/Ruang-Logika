@@ -8,6 +8,7 @@
 import { getSession, getProgress, dashboardUrlFor } from "./store.js";
 import { computeState, refreshBonuses } from "./progress.js";
 import { logoutUser } from "./auth.js";
+import { initCloudSync } from "./cloud.js";
 
 // Helper escape HTML
 function escapeHtml(str) {
@@ -27,6 +28,7 @@ function runGlobalAppInit() {
   updateHeaderXp();
   window.addEventListener("rl:progress", updateHeaderXp);
   window.addEventListener("rl:quiz", updateHeaderXp);
+  initCloudSync(); // mode Firebase: cocokkan sesi & sinkronkan data (mode lokal: tidak melakukan apa pun)
 }
 
 /**

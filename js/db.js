@@ -11,8 +11,13 @@ import {
   getProgress, findUser, getAllProgressMap, escapeHtml, getNotifications, addNotification, markNotificationRead,
   exportStudentReport, importStudentReport, importBackup, exportBackup, createLocalUser, updateUser, setUserPassword,
   deleteUser, getSettings, saveSettings, loadSampleData, removeSampleData, hasSampleData, resetAllData,
-  storageUsageBytes, measureStorageLatencyMs
+  storageUsageBytes, measureStorageLatencyMs, syncFirebaseUsers
 } from "./store.js";
+import {
+  syncNow, pushQuizRecord, pushNotification, markNotificationReadCloud, fetchAllUsers, fetchAllQuizRecords,
+  fetchAllLearningProgress, pullAllNotifications, measureCloudLatency, updateUserCloud, deleteUserCloud,
+  createUserCloud, sendResetEmail, loadAccessCodes, saveAccessCodes
+} from "./cloud.js";
 import { computeState } from "./progress.js";
 import { protectPage } from "./auth.js";
 import { showAppToast } from "./main.js";
@@ -60,12 +65,10 @@ export async function saveQuizScoreToFirestore(quizData) {
 
   addQuizRecord(payload);
 
-  const fb = currentUser.uid !== GUEST_UID ? await getFirebase() : null;
-  if (fb) {
+  if (currentUser.uid !== GUEST_UID && isConfigured) {
     try {
-      const { db, fsApi } = fb;
-      const docRef = await fsApi.addDoc(fsApi.collection(db, "progress"), { ...payload, timestamp: fsApi.serverTimestamp() });
-      return { success: true, mode: "firestore", docId: docRef.id };
+      const res = await pushQuizRecord(payload);
+      if (res.ok) return { success: true, mode: "firestore", docId: res.docId };
     } catch (error) {
       console.error("Gagal menyimpan ke Firestore:", error);
       return { success: true, mode: "local-fallback", docId: payload.id, error: error.message };
@@ -78,85 +81,59 @@ export async function saveQuizScoreToFirestore(quizData) {
  * Sinkronkan progres belajar (materi, lab, tantangan, LKPD) ke Firestore bila aktif.
  */
 export async function syncLearningProgress() {
-  const user = getSession();
-  if (!user) return false;
-  const fb = await getFirebase();
-  if (!fb) return false;
-  try {
-    const { db, fsApi } = fb;
-    await fsApi.setDoc(fsApi.doc(db, "learning_progress", user.uid), {
-      ...getProgress(user.uid),
-      uid: user.uid,
-      namaLengkap: user.namaLengkap,
-      email: user.email,
-      kelas: user.kelas || "",
-      syncedAt: nowIso()
-    });
-    return true;
-  } catch (e) {
-    console.warn("Gagal sinkron progres ke Firestore:", e);
-    return false;
-  }
+  return syncNow();
 }
 
 /**
  * Mengambil riwayat progres kuis untuk user tertentu
  */
 export async function getUserQuizHistory(userId) {
-  const local = getQuizHistory().filter(item => item.userId === userId);
-  const fb = await getFirebase();
-  if (fb && userId && userId !== GUEST_UID) {
-    try {
-      const { db, fsApi } = fb;
-      const q = fsApi.query(fsApi.collection(db, "progress"), fsApi.where("userId", "==", userId));
-      const snap = await fsApi.getDocs(q);
-      const ids = new Set(local.map(r => r.id));
-      snap.forEach(d => {
-        const data = d.data();
-        if (data.quizId && !ids.has(data.id)) local.push({ id: d.id, ...data });
-      });
-      local.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-    } catch (err) {
-      console.warn("Gagal query Firestore progress:", err);
-    }
-  }
-  return local;
+  const me = getSession();
+  if (me && me.uid === userId) await syncNow(); // tarik nilai dari perangkat lain (mode Firebase)
+  return getQuizHistory()
+    .filter(item => item.userId === userId)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+/** Akun yang datanya hanya ada di browser ini (data contoh / laporan impor) tetap ditampilkan di mode Firebase. */
+function isLocalOnlyAccount(u) {
+  return Boolean(u && (u.sample || u.imported) && !u.firebase);
 }
 
 /**
  * Mengambil seluruh data nilai kuis semua siswa (Untuk Guru & Admin)
  */
 export async function getAllStudentsProgress() {
-  const list = getQuizHistory().filter(r => r.userId && r.userId !== GUEST_UID);
-  const fb = await getFirebase();
-  if (fb) {
+  const local = getQuizHistory().filter(r => r.userId && r.userId !== GUEST_UID);
+  let list = local;
+  if (isConfigured) {
     try {
-      const { db, fsApi } = fb;
-      const snap = await fsApi.getDocs(fsApi.collection(db, "progress"));
-      const ids = new Set(list.map(r => r.id));
-      snap.forEach(d => {
-        const data = d.data();
-        if (data.quizId && !ids.has(data.id)) list.push({ id: d.id, ...data });
-      });
+      const cloud = await fetchAllQuizRecords();
+      if (cloud) {
+        const localOnly = new Set(getUsers().filter(isLocalOnlyAccount).map(u => u.uid));
+        const ids = new Set(cloud.map(r => r.id));
+        list = [...cloud, ...local.filter(r => localOnly.has(r.userId) && !ids.has(r.id))];
+      }
     } catch (e) {
-      console.warn("Gagal mengambil progress semua siswa dari Firestore:", e);
+      console.warn("Gagal mengambil nilai kuis dari Firestore:", e);
     }
   }
   return list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
 /**
- * Mengambil daftar user untuk Admin Dashboard
+ * Mengambil daftar user untuk Dashboard Guru & Admin
  */
 export async function getAllUsersList() {
-  const fb = await getFirebase();
-  if (fb) {
+  if (isConfigured) {
     try {
-      const { db, fsApi } = fb;
-      const snap = await fsApi.getDocs(fsApi.collection(db, "users"));
-      snap.forEach(d => upsertExternalUser({ ...d.data(), uid: d.id, firebase: true }));
+      const cloud = await fetchAllUsers();
+      if (cloud) {
+        syncFirebaseUsers(cloud);
+        return getUsers().filter(u => u.firebase || isLocalOnlyAccount(u));
+      }
     } catch (e) {
-      console.warn("Gagal mengambil list user dari Firestore:", e);
+      console.warn("Gagal mengambil daftar pengguna dari Firestore:", e);
     }
   }
   return getUsers();
@@ -180,24 +157,17 @@ export { isConfigured };
  */
 export async function getAllLearningProgress() {
   const map = getAllProgressMap();
-  const fb = await getFirebase();
-  if (fb) {
-    try {
-      const { db, fsApi } = fb;
-      const snap = await fsApi.getDocs(fsApi.collection(db, "learning_progress"));
-      snap.forEach(d => {
-        const data = d.data();
-        const local = map[d.id];
-        if (!local || String(data.updatedAt || "") > String(local.updatedAt || "")) map[d.id] = data;
-        if (!findUser(d.id) && data.email) {
-          upsertExternalUser({ uid: d.id, namaLengkap: data.namaLengkap, email: data.email, kelas: data.kelas, role: "siswa", firebase: true });
-        }
-      });
-    } catch (e) {
-      console.warn("Gagal mengambil learning_progress dari Firestore:", e);
-    }
+  if (!isConfigured) return map;
+  try {
+    const cloud = await fetchAllLearningProgress();
+    if (!cloud) return map;
+    const localOnly = new Set(getUsers().filter(isLocalOnlyAccount).map(u => u.uid));
+    Object.keys(map).forEach(uid => { if (!localOnly.has(uid)) delete map[uid]; });
+    return { ...map, ...cloud };
+  } catch (e) {
+    console.warn("Gagal mengambil learning_progress dari Firestore:", e);
+    return map;
   }
-  return map;
 }
 
 function initialsOf(name) {
@@ -226,6 +196,7 @@ export async function initStudentDashboard() {
   initDashboardSidebar();
 
   const uid = user.uid;
+  await syncNow(); // mode Firebase: gabungkan progres dari perangkat lain lebih dulu
   const state = computeState(getProgress(uid), uid);
   const history = await getUserQuizHistory(uid);
 
@@ -418,6 +389,7 @@ function renderStudentNotifications(user) {
   box.querySelectorAll("[data-notif-read]").forEach(btn => {
     btn.addEventListener("click", () => {
       markNotificationRead(btn.dataset.notifRead);
+      markNotificationReadCloud(btn.dataset.notifRead);
       renderStudentNotifications(user);
     });
   });
@@ -461,7 +433,7 @@ export async function initTeacherDashboard() {
 }
 
 async function loadTeacherData() {
-  const [records, users, progressMap] = await Promise.all([getAllStudentsProgress(), getAllUsersList(), getAllLearningProgress()]);
+  const [records, users, progressMap] = await Promise.all([getAllStudentsProgress(), getAllUsersList(), getAllLearningProgress(), pullAllNotifications()]);
   teacherView.records = records;
   teacherView.users = users.filter(u => u.role === "siswa");
   teacherView.progressMap = progressMap;
@@ -694,7 +666,15 @@ async function sendRemedial(uid) {
     confirmText: "Kirim Pesan"
   });
   if (!values) return;
-  addNotification({ toUid: uid, toName: rec.record.namaLengkap, fromName: teacher ? teacher.namaLengkap : "Guru", message: values.message, type: "remedial" });
+  const note = addNotification({ toUid: uid, toName: rec.record.namaLengkap, fromName: teacher ? teacher.namaLengkap : "Guru", message: values.message, type: "remedial" });
+  if (isConfigured) {
+    const sent = await pushNotification(note);
+    if (!sent) {
+      showAppToast("Pesan tersimpan di perangkat ini, tetapi gagal dikirim ke cloud. Periksa koneksi lalu coba lagi.", "warning");
+      renderRemediation();
+      return;
+    }
+  }
   showAppToast(`Pesan remedial terkirim ke ${rec.record.namaLengkap}.`, "success", "campaign");
   renderRemediation();
 }
@@ -750,15 +730,11 @@ async function refreshAdmin() {
   // Latensi penyimpanan (diukur langsung)
   if (isConfigured) {
     set("admin-latency-label", "Latensi Cloud Firestore");
-    const fb = await getFirebase();
-    if (fb) {
-      const t0 = performance.now();
-      try {
-        await fb.fsApi.getDocs(fb.fsApi.query(fb.fsApi.collection(fb.db, "users"), fb.fsApi.limit(1)));
-        set("admin-latency", `${Math.round(performance.now() - t0)} ms`);
-      } catch (e) {
-        set("admin-latency", "Gagal");
-      }
+    try {
+      const ms = await measureCloudLatency();
+      set("admin-latency", ms === null ? "-" : `${ms} ms`);
+    } catch (e) {
+      set("admin-latency", "Gagal");
     }
   } else {
     set("admin-latency-label", "Latensi Penyimpanan Lokal");
@@ -841,14 +817,19 @@ function renderUsersTable() {
 const KELAS_OPTIONS = ["Kelas X-1", "Kelas X-2", "Kelas X-3", "Kelas X-4", "Kelas X-5", "Kelas X-6", "Kelas X-7", "Kelas X-8"].map(k => ({ value: k, label: k }));
 const ROLE_OPTIONS = [{ value: "siswa", label: "Siswa" }, { value: "guru", label: "Guru" }, { value: "admin", label: "Admin" }];
 
-async function syncUserRemote(uid, patch) {
-  const fb = await getFirebase();
-  if (!fb) return;
-  try {
-    await fb.fsApi.updateDoc(fb.fsApi.doc(fb.db, "users", uid), patch);
-  } catch (e) {
-    console.warn("Gagal memperbarui pengguna di Firestore:", e);
+/** Terapkan perubahan ke Firestore lebih dulu (akun Firebase), baru ke salinan lokal. */
+async function applyUserPatch(u, patch) {
+  if (u.firebase) {
+    try {
+      await updateUserCloud(u.uid, patch);
+    } catch (e) {
+      console.warn("Gagal memperbarui pengguna di Firestore:", e);
+      showAppToast(`Gagal menyimpan ke Firebase: ${e.message || e}`, "error");
+      return false;
+    }
   }
+  updateUser(u.uid, patch);
+  return true;
 }
 
 async function handleUserAction(action, uid) {
@@ -875,12 +856,23 @@ async function handleUserAction(action, uid) {
       role: values.role,
       kelas: values.role === "siswa" ? values.kelas : (values.role === "guru" ? "Guru Informatika" : "Administrator Lab")
     };
-    updateUser(uid, patch);
-    if (u.firebase) syncUserRemote(uid, patch);
+    if (!(await applyUserPatch(u, patch))) return;
     showAppToast(`Data ${patch.namaLengkap} diperbarui.`, "success");
   } else if (action === "password") {
     if (u.firebase) {
-      showAppToast("Akun Firebase direset melalui fitur Lupa Kata Sandi di halaman login (email reset).", "info");
+      const ok = await openModal({
+        title: `Reset Kata Sandi: ${u.namaLengkap}`,
+        icon: "key",
+        message: `Firebase akan mengirim tautan untuk membuat kata sandi baru ke ${u.email}. Pemilik akun membuka email tersebut lalu menetapkan sandinya sendiri.`,
+        confirmText: "Kirim Email Reset"
+      });
+      if (!ok) return;
+      try {
+        await sendResetEmail(u.email);
+        showAppToast(`Tautan reset kata sandi dikirim ke ${u.email}.`, "success", "mail");
+      } catch (e) {
+        showAppToast(`Gagal mengirim email reset: ${e.message || e}`, "error");
+      }
       return;
     }
     const values = await openModal({
@@ -899,18 +891,27 @@ async function handleUserAction(action, uid) {
     showAppToast(res.success ? `Kata sandi ${u.namaLengkap} berhasil direset.` : res.error, res.success ? "success" : "error");
   } else if (action === "toggle") {
     const next = u.status === "nonaktif" ? "aktif" : "nonaktif";
-    updateUser(uid, { status: next });
-    if (u.firebase) syncUserRemote(uid, { status: next });
+    if (!(await applyUserPatch(u, { status: next }))) return;
     showAppToast(`Akun ${u.namaLengkap} ${next === "aktif" ? "diaktifkan kembali" : "dinonaktifkan (tidak dapat login)"}.`, next === "aktif" ? "success" : "warning");
   } else if (action === "delete") {
     const ok = await openModal({
       title: `Hapus Akun ${u.namaLengkap}?`,
       icon: "delete_forever",
-      message: "Akun, progres belajar, dan seluruh nilai kuis milik pengguna ini akan dihapus permanen dari penyimpanan dan tidak dapat dipulihkan.",
+      message: u.firebase
+        ? "Profil, progres belajar, nilai kuis, dan pesan milik pengguna ini akan dihapus permanen dari Firestore dan tidak dapat dipulihkan. Email loginnya masih tercatat di Firebase Console › Authentication; hapus juga di sana bila email itu ingin dipakai mendaftar ulang."
+        : "Akun, progres belajar, dan seluruh nilai kuis milik pengguna ini akan dihapus permanen dari penyimpanan dan tidak dapat dipulihkan.",
       confirmText: "Hapus Permanen",
       danger: true
     });
     if (!ok) return;
+    if (u.firebase) {
+      try {
+        await deleteUserCloud(uid);
+      } catch (e) {
+        showAppToast(`Gagal menghapus di Firebase: ${e.message || e}`, "error");
+        return;
+      }
+    }
     deleteUser(uid);
     showAppToast(`Akun ${u.namaLengkap} telah dihapus.`, "info");
   }
@@ -932,7 +933,18 @@ async function addUserFlow() {
     confirmText: "Buat Akun"
   });
   if (!values) return;
-  const res = await createLocalUser(values);
+  let res;
+  if (isConfigured) {
+    try {
+      const created = await createUserCloud(values);
+      upsertExternalUser(created);
+      res = { success: true, user: created };
+    } catch (e) {
+      res = { success: false, error: e.code === "auth/email-already-in-use" ? "Email ini telah terdaftar." : (e.code === "auth/invalid-email" ? "Format email tidak valid." : (e.message || String(e))) };
+    }
+  } else {
+    res = await createLocalUser(values);
+  }
   if (!res.success) {
     showAppToast(res.error, "error");
     return;
@@ -947,14 +959,37 @@ function initAdminDataTools() {
   const codeAdmin = document.getElementById("admin-code-admin");
   if (codeGuru) codeGuru.value = settings.accessCodes.guru;
   if (codeAdmin) codeAdmin.value = settings.accessCodes.admin;
+  if (isConfigured) {
+    loadAccessCodes().then(codes => {
+      if (!codes) {
+        showAppToast("Kode akses masih bawaan (GURU-RL-2026 / ADMIN-RL-2026). Segera ganti dan simpan kode baru di menu Status Penyimpanan.", "warning", "key");
+        return;
+      }
+      if (codeGuru && codes.guru) codeGuru.value = codes.guru;
+      if (codeAdmin && codes.admin) codeAdmin.value = codes.admin;
+      saveSettings({ accessCodes: { guru: codes.guru, admin: codes.admin } });
+    }).catch(e => console.warn("Gagal memuat kode akses dari Firestore:", e));
+  }
 
   const saveCodes = document.getElementById("btn-admin-save-codes");
-  if (saveCodes) saveCodes.addEventListener("click", () => {
+  if (saveCodes) saveCodes.addEventListener("click", async () => {
     const g = (codeGuru.value || "").trim().toUpperCase();
     const a = (codeAdmin.value || "").trim().toUpperCase();
     if (g.length < 4 || a.length < 4) {
       showAppToast("Kode akses minimal 4 karakter.", "warning");
       return;
+    }
+    if (g === a) {
+      showAppToast("Kode guru dan kode admin harus berbeda.", "warning");
+      return;
+    }
+    if (isConfigured) {
+      try {
+        await saveAccessCodes({ guru: g, admin: a });
+      } catch (e) {
+        showAppToast(`Gagal menyimpan kode ke Firebase: ${e.message || e}`, "error");
+        return;
+      }
     }
     saveSettings({ accessCodes: { guru: g, admin: a } });
     codeGuru.value = g;

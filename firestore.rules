@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// ===========================================================================
+// RUANG LOGIKA — Aturan Keamanan Cloud Firestore
+// Salin seluruh isi berkas ini ke Firebase Console › Firestore Database › Rules,
+// lalu klik Publish.
+//
+// Ringkasan hak akses:
+//  - Siswa  : membaca & menulis data miliknya sendiri saja.
+//  - Guru   : membaca data semua pengguna, progres, dan nilai; mengirim pesan.
+//  - Admin  : seperti guru + mengubah/menghapus akun dan mengatur kode akses.
+//  - Daftar sebagai guru/admin wajib memakai kode akses yang benar.
+// ===========================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function profilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasProfile() { return signedIn() && exists(profilePath()); }
+    function myRole() { return get(profilePath()).data.role; }
+    function active() { return get(profilePath()).data.get('status', 'aktif') != 'nonaktif'; }
+    function isAdmin() { return hasProfile() && myRole() == 'admin' && active(); }
+    function isStaff() { return hasProfile() && (myRole() == 'guru' || myRole() == 'admin') && active(); }
+
+    // Kode akses guru/admin. Sebelum admin menyimpan kode baru di Dashboard Admin,
+    // kode bawaan berlaku. SEGERA ganti kode setelah akun admin pertama dibuat.
+    function codesPath() { return /databases/$(database)/documents/config/akses; }
+    function validCode(role, code) {
+      return (exists(codesPath()) && code == get(codesPath()).data.get(role, ''))
+        || (!exists(codesPath()) && ((role == 'guru' && code == 'GURU-RL-2026') || (role == 'admin' && code == 'ADMIN-RL-2026')));
+    }
+    function validNewProfile(uid) {
+      let d = request.resource.data;
+      return d.uid == uid
+        && d.email == request.auth.token.email
+        && d.role in ['siswa', 'guru', 'admin']
+        && d.status == 'aktif'
+        && (d.role == 'siswa' || validCode(d.role, d.get('kodeAkses', '')));
+    }
+
+    // Profil pengguna
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isStaff();
+      allow create: if isAdmin() || (isSelf(uid) && validNewProfile(uid));
+      allow update: if isAdmin()
+        || (isSelf(uid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'email', 'role', 'status']));
+      allow delete: if isAdmin();
+    }
+
+    // Progres belajar (materi, lab, tantangan, LKPD, XP) — satu dokumen per siswa
+    match /learning_progress/{uid} {
+      allow read: if isSelf(uid) || isStaff();
+      allow create, update: if isSelf(uid) && request.resource.data.uid == uid;
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+
+    // Nilai kuis — satu dokumen per percobaan
+    match /progress/{recordId} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isStaff());
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    // Pesan guru → siswa (misalnya ajakan remedial)
+    match /notifications/{noteId} {
+      allow read: if signedIn() && (resource.data.toUid == request.auth.uid || isStaff());
+      allow create: if isStaff();
+      allow update: if isStaff()
+        || (signedIn() && resource.data.toUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']));
+      allow delete: if isStaff();
+    }
+
+    // Pengaturan (kode akses pendaftaran guru/admin)
+    match /config/{docId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

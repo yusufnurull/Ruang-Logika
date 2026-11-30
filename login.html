@@ -307,8 +307,9 @@
     const params = new URLSearchParams(window.location.search);
     const nextPage = params.get('next');
 
-    // Panel akun demo hanya untuk penguji (buka login.html?demo=1)
-    if (params.has('demo')) {
+    // Panel akun demo hanya untuk penguji (buka login.html?demo=1) dan hanya pada mode lokal.
+    // Pada mode Firebase akun bersifat nyata, jadi sandi tidak boleh tampil di halaman publik.
+    if (params.has('demo') && !isConfigured) {
       const demoPanel = document.getElementById('demoQuickPanel');
       demoPanel.classList.remove('hidden'); demoPanel.classList.add('flex');
     }
@@ -416,7 +417,9 @@
     // Pesan konteks: diarahkan dari halaman terproteksi atau sudah masuk sebelumnya
     const needRole = params.get('need');
     const current = getSession();
-    if (needRole) {
+    if (params.has('expired')) {
+      showNotification('info', 'Sesi Berakhir', 'Silakan masuk kembali untuk melanjutkan.');
+    } else if (needRole) {
       const label = needRole === 'guru' ? 'Guru' : needRole === 'admin' ? 'Admin' : 'Siswa';
       showNotification('info', `Masuk sebagai ${label}`, `Halaman ${nextPage || 'dashboard'} hanya dapat dibuka oleh akun ${label}. Silakan masuk terlebih dahulu.`);
     } else if (nextPage) {

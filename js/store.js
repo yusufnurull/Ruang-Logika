@@ -326,6 +326,20 @@ export function upsertExternalUser(u) {
   return idx === -1 ? base : users[idx];
 }
 
+/** Samakan salinan lokal akun Firebase dengan koleksi users di cloud (akun terhapus ikut dibuang). */
+export function syncFirebaseUsers(list) {
+  const remote = new Map((list || []).map(u => [u.uid, u]));
+  const users = getUsers().filter(u => !u.firebase || remote.has(u.uid));
+  remote.forEach((u, uid) => {
+    const idx = users.findIndex(x => x.uid === uid);
+    const clean = { ...u, uid, firebase: true };
+    if (idx === -1) users.push({ status: "aktif", salt: makeId("salt"), passwordHash: "-", ...clean });
+    else users[idx] = { ...users[idx], ...clean };
+  });
+  saveUsers(users);
+  return users;
+}
+
 // ==========================================================================
 // 5. SESI LOGIN
 // ==========================================================================
@@ -477,6 +491,65 @@ export function setProgressRaw(uid, progress) {
   lsSet(K.progress + uid, normalizeProgress(progress));
 }
 
+/**
+ * Menggabungkan dua catatan progres.
+ *  - mode "sum": progres dua orang/sesi berbeda (tamu -> akun), hitungan dijumlahkan.
+ *  - mode "max": progres orang yang sama dari dua perangkat (sinkron cloud), ambil yang terbesar.
+ */
+export function mergeProgress(targetRaw, sourceRaw, mode = "sum") {
+  const t = normalizeProgress(JSON.parse(JSON.stringify(targetRaw || {})));
+  const g = normalizeProgress(sourceRaw);
+  const combine = (a, b) => (mode === "max" ? Math.max(a || 0, b || 0) : (a || 0) + (b || 0));
+
+  Object.entries(g.materi).forEach(([k, v]) => { if (!t.materi[k]) t.materi[k] = v; });
+  Object.entries(g.checks).forEach(([k, v]) => { if (!t.checks[k]) t.checks[k] = v; });
+  ["stack", "queue"].forEach(m => {
+    Object.entries(g.lab[m]).forEach(([op, n]) => { t.lab[m][op] = combine(t.lab[m][op], n); });
+  });
+  const lkpdTime = l => String(l.submittedAt || l.savedAt || "");
+  if (g.lkpd.submittedAt && !t.lkpd.submittedAt) t.lkpd = g.lkpd;
+  else if (!t.lkpd.submittedAt && lkpdTime(g.lkpd) > lkpdTime(t.lkpd)) t.lkpd = g.lkpd;
+  Object.entries(g.challenges).forEach(([k, v]) => {
+    const cur = t.challenges[k];
+    if (!cur) t.challenges[k] = v;
+    else t.challenges[k] = {
+      ...cur,
+      attempts: combine(cur.attempts, v.attempts),
+      correct: combine(cur.correct, v.correct),
+      solvedAt: [cur.solvedAt, v.solvedAt].filter(Boolean).sort()[0] || null
+    };
+  });
+  const seenAttempt = new Set(t.attemptsLog.map(a => `${a.ts}|${a.caseId}`));
+  g.attemptsLog.forEach(a => { if (!seenAttempt.has(`${a.ts}|${a.caseId}`)) t.attemptsLog.push(a); });
+  t.attemptsLog.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  const xpId = x => x.key || `${x.ts}|${x.amount}|${x.reason}`;
+  const seenXp = new Set(t.xpLog.map(xpId));
+  g.xpLog.forEach(x => { if (!seenXp.has(xpId(x))) t.xpLog.push(x); });
+  t.xpLog.sort((a, b) => String(a.ts || "").localeCompare(String(b.ts || "")));
+  t.days = Array.from(new Set([...t.days, ...g.days])).sort();
+  if (mode === "max") {
+    // Penanda (bookmark) mengikuti perangkat yang terakhir diperbarui agar penghapusan tetap berlaku
+    if (String(g.updatedAt || "") > String(t.updatedAt || "")) t.bookmarks = [...g.bookmarks];
+  } else {
+    t.bookmarks = Array.from(new Set([...t.bookmarks, ...g.bookmarks]));
+  }
+  t.createdAt = [t.createdAt, g.createdAt].filter(Boolean).sort()[0] || t.createdAt;
+  t.updatedAt = [t.updatedAt, g.updatedAt].filter(Boolean).sort().pop() || t.updatedAt;
+  return t;
+}
+
+/** Sidik jari isi progres (untuk mendeteksi perubahan saat sinkron cloud). */
+export function progressFingerprint(raw) {
+  const p = normalizeProgress(raw);
+  const stable = v => {
+    if (Array.isArray(v)) return v.map(stable);
+    if (v && typeof v === "object") return Object.keys(v).sort().reduce((o, k) => { o[k] = stable(v[k]); return o; }, {});
+    return v;
+  };
+  const { materi, checks, lab, lkpd, challenges, attemptsLog, xpLog, days, bookmarks } = p;
+  return JSON.stringify(stable({ materi, checks, lab, lkpd, challenges, attemptsLog, xpLog, days, bookmarks }));
+}
+
 /** Gabungkan progres belajar tamu ke akun yang baru login/daftar. */
 export function mergeGuestInto(uid) {
   if (!uid || uid === GUEST_UID) return;
@@ -485,30 +558,7 @@ export function mergeGuestInto(uid) {
   if (!guestRaw && guestQuiz.length === 0) return;
 
   if (guestRaw) {
-    const g = normalizeProgress(guestRaw);
-    const t = getProgress(uid);
-    Object.entries(g.materi).forEach(([k, v]) => { if (!t.materi[k]) t.materi[k] = v; });
-    Object.entries(g.checks).forEach(([k, v]) => { if (!t.checks[k]) t.checks[k] = v; });
-    ["stack", "queue"].forEach(mode => {
-      Object.entries(g.lab[mode]).forEach(([op, n]) => { t.lab[mode][op] = (t.lab[mode][op] || 0) + (n || 0); });
-    });
-    if (!t.lkpd.submittedAt && (g.lkpd.savedAt || g.lkpd.submittedAt)) t.lkpd = g.lkpd;
-    Object.entries(g.challenges).forEach(([k, v]) => {
-      const cur = t.challenges[k];
-      if (!cur) t.challenges[k] = v;
-      else t.challenges[k] = {
-        ...cur,
-        attempts: (cur.attempts || 0) + (v.attempts || 0),
-        correct: (cur.correct || 0) + (v.correct || 0),
-        solvedAt: cur.solvedAt || v.solvedAt || null
-      };
-    });
-    t.attemptsLog = [...t.attemptsLog, ...g.attemptsLog].sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
-    const keys = new Set(t.xpLog.filter(x => x.key).map(x => x.key));
-    g.xpLog.forEach(x => { if (!x.key || !keys.has(x.key)) t.xpLog.push(x); });
-    t.days = Array.from(new Set([...t.days, ...g.days])).sort();
-    t.bookmarks = Array.from(new Set([...t.bookmarks, ...g.bookmarks]));
-    lsSet(K.progress + uid, t);
+    lsSet(K.progress + uid, mergeProgress(getProgress(uid), guestRaw, "sum"));
     lsRemove(K.progress + GUEST_UID);
   }
 
@@ -541,6 +591,22 @@ export function setQuizHistory(list) {
   lsSet(K.quiz, Array.isArray(list) ? list.slice(0, 1000) : []);
 }
 
+/** Tambahkan catatan kuis dari cloud yang belum ada di perangkat ini. Mengembalikan jumlah yang ditambahkan. */
+export function mergeQuizRecords(records) {
+  const list = getQuizHistory();
+  const ids = new Set(list.map(r => r.id));
+  let added = 0;
+  (records || []).forEach(r => {
+    if (r && r.id && !ids.has(r.id)) { list.push(r); ids.add(r.id); added++; }
+  });
+  if (added) {
+    list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    lsSet(K.quiz, list.slice(0, 1000));
+    emit("rl:quiz", { synced: added });
+  }
+  return added;
+}
+
 // ==========================================================================
 // 8. NOTIFIKASI (Pesan Guru -> Siswa)
 // ==========================================================================
@@ -556,6 +622,25 @@ export function addNotification({ toUid, toName, fromName, message, type = "reme
   lsSet(K.notif, all.slice(0, 300));
   emit("rl:notif", { notification: n });
   return n;
+}
+
+/** Gabungkan pesan dari cloud (status "sudah dibaca" dipertahankan). */
+export function mergeNotifications(list) {
+  const all = lsGet(K.notif, []);
+  const byId = new Map((Array.isArray(all) ? all : []).map(n => [n.id, n]));
+  let changed = false;
+  (list || []).forEach(n => {
+    if (!n || !n.id) return;
+    const cur = byId.get(n.id);
+    if (!cur) { byId.set(n.id, n); changed = true; }
+    else if (n.read && !cur.read) { byId.set(n.id, { ...cur, read: true }); changed = true; }
+  });
+  if (changed) {
+    const merged = Array.from(byId.values()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    lsSet(K.notif, merged.slice(0, 300));
+    emit("rl:notif", { synced: true });
+  }
+  return changed;
 }
 
 export function markNotificationRead(id) {
