@@ -493,9 +493,97 @@ function initTeacherStatCards() {
   const avgCard = document.getElementById("card-class-avg");
   const passCard = document.getElementById("card-pass-rate");
   const remCard = document.getElementById("card-remediation-count");
+  const studentsCard = document.getElementById("card-total-students");
+  if (studentsCard) studentsCard.addEventListener("click", showStudentListModal);
   if (avgCard) avgCard.addEventListener("click", showClassAvgModal);
   if (passCard) passCard.addEventListener("click", showPassRateModal);
   if (remCard) remCard.addEventListener("click", showRemediationDetailModal);
+}
+
+/** Kartu "Siswa Terdata": daftar nama siswa beserta kelas, status uji, dan progres materi. */
+function showStudentListModal() {
+  const bestMap = bestScoresByStudent();
+  const students = new Map();
+  teacherView.users.forEach(u => students.set(u.uid, { uid: u.uid, nama: u.namaLengkap, kelas: u.kelas, email: u.email, sample: u.sample }));
+  Object.values(bestMap).forEach(b => {
+    const r = b.record;
+    if (r.userId && !students.has(r.userId)) students.set(r.userId, { uid: r.userId, nama: r.namaLengkap, kelas: r.kelas, email: r.email, sample: r.sample });
+  });
+  const list = Array.from(students.values()).sort((a, b) =>
+    String(a.kelas || "").localeCompare(String(b.kelas || "")) || String(a.nama || "").localeCompare(String(b.nama || "")));
+
+  if (!list.length) {
+    openModal({ title: "Daftar Siswa Terdata", icon: "groups", message: "Belum ada akun siswa yang terdaftar.", confirmText: "Tutup", cancelText: null });
+    return;
+  }
+
+  const kelasList = Array.from(new Set(list.map(s => s.kelas).filter(Boolean))).sort();
+  const rows = list.map(st => {
+    const b = bestMap[st.uid];
+    const p = teacherView.progressMap[st.uid];
+    const state = p ? computeState(p, st.uid) : null;
+    const status = !b
+      ? `<span class="font-label-md text-[10px] px-2 py-0.5 rounded-full font-bold bg-surface-container-high text-on-surface-variant">Belum ikut uji</span>`
+      : b.passed
+        ? `<span class="font-label-md text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">Tuntas • ${b.score}</span>`
+        : `<span class="font-label-md text-[10px] px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800">Belum tuntas • ${b.score}</span>`;
+    const detail = [
+      b ? `Uji inti ${b.summary.corePassed}/${b.summary.coreTotal}` : "Uji inti 0/4",
+      `Materi ${state ? state.materiDone : 0}/5`
+    ].join(" • ");
+    return `
+      <div data-student-row data-kelas="${escapeHtml(st.kelas || "")}" data-name="${escapeHtml(String(st.nama || "").toLowerCase())}" class="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(initialsOf(st.nama))}</span>
+          <div class="flex flex-col min-w-0">
+            <span class="font-headline-md text-sm font-bold text-primary truncate">${escapeHtml(st.nama || "Siswa")}${st.sample ? ` <span class="font-label-md text-[9px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">CONTOH</span>` : ""}</span>
+            <span class="font-label-md text-[11px] text-on-surface-variant truncate">${escapeHtml(st.kelas || "-")}${st.email ? ` • ${escapeHtml(st.email)}` : ""}</span>
+          </div>
+        </div>
+        <div class="flex flex-col items-end gap-1 shrink-0">
+          ${status}
+          <span class="font-label-md text-[10px] text-on-surface-variant">${detail}</span>
+        </div>
+      </div>`;
+  }).join("");
+
+  const bodyHtml = `
+    <div class="flex flex-col gap-3 text-xs">
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="student-list-search" type="search" placeholder="Cari nama siswa..." class="flex-1 px-3 py-2 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-sm focus:ring-2 focus:ring-secondary/30 focus:border-secondary"/>
+        ${kelasList.length > 1 ? `<select id="student-list-kelas" class="px-3 py-2 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-sm">
+          <option value="">Semua Kelas</option>${kelasList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("")}
+        </select>` : ""}
+      </div>
+      <span id="student-list-count" class="font-label-md text-[11px] text-on-surface-variant">${list.length} siswa</span>
+      <div id="student-list-rows" class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto pr-1">${rows}</div>
+    </div>`;
+
+  openModal({ title: `Daftar Siswa Terdata (${list.length})`, icon: "groups", wide: true, bodyHtml, confirmText: "Tutup", cancelText: null });
+
+  // Saring daftar berdasarkan nama & kelas
+  setTimeout(() => {
+    const search = document.getElementById("student-list-search");
+    const kelas = document.getElementById("student-list-kelas");
+    const count = document.getElementById("student-list-count");
+    const apply = () => {
+      const q = (search ? search.value : "").trim().toLowerCase();
+      const k = kelas ? kelas.value : "";
+      let shown = 0;
+      document.querySelectorAll("#student-list-rows [data-student-row]").forEach(row => {
+        const ok = (!q || row.dataset.name.includes(q)) && (!k || row.dataset.kelas === k);
+        row.classList.toggle("hidden", !ok);
+        if (ok) shown++;
+      });
+      if (count) count.textContent = `${shown} dari ${list.length} siswa`;
+    };
+    if (search) {
+      search.addEventListener("input", apply);
+      search.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+      search.focus();
+    }
+    if (kelas) kelas.addEventListener("change", apply);
+  }, 0);
 }
 
 function showClassAvgModal() {
