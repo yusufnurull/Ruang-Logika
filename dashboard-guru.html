@@ -93,11 +93,11 @@
       }
     };
   </script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/auth-ChFcka-r.js"></script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/main-C4rMu_Zx.js"></script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/materi-guru-BWOUWa0f.js"></script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/db-C58nJKg1.js"></script>
-  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-qTdl4Zf6.css">
+  <script type="module" crossorigin src="/Ruang-Logika/assets/auth-CbMZ6jCl.js"></script>
+  <script type="module" crossorigin src="/Ruang-Logika/assets/main-p6Cynx-H.js"></script>
+  <script type="module" crossorigin src="/Ruang-Logika/assets/materi-guru-Cot5jwZw.js"></script>
+  <script type="module" crossorigin src="/Ruang-Logika/assets/db-BBkTwHop.js"></script>
+  <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-CNEn8FIj.css">
 </head>
 <body id="teacher-dashboard-root" class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col">
   
@@ -251,48 +251,61 @@
             </div>
           </div>
 
-          <!-- STATS OVERVIEW CARDS (Stitch Bento) -->
+          <!-- STATS OVERVIEW CARDS (Stitch Bento - Interaktif) -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             
-            <div class="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex items-center gap-3.5">
-              <div class="w-11 h-11 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+            <button type="button" id="card-class-avg" class="text-left bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 hover:border-secondary hover:shadow-md transition-all flex items-center gap-3.5 cursor-pointer group">
+              <div class="w-11 h-11 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <span class="material-symbols-outlined text-2xl">trending_up</span>
               </div>
-              <div class="flex flex-col">
+              <div class="flex flex-col min-w-0">
                 <span class="font-label-md text-[10px] text-on-surface-variant uppercase tracking-wider">Rata-Rata Kelas</span>
                 <span id="stat-class-avg" class="font-code-block text-2xl font-bold text-primary mt-0.5">85</span>
+                <span class="font-label-md text-[10px] text-secondary font-semibold mt-0.5 flex items-center gap-0.5">
+                  <span>Lihat diagram distribusi</span>
+                  <span class="material-symbols-outlined text-xs">bar_chart</span>
+                </span>
               </div>
-            </div>
+            </button>
 
             <div class="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex items-center gap-3.5">
               <div class="w-11 h-11 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-2xl">groups</span>
               </div>
-              <div class="flex flex-col">
+              <div class="flex flex-col min-w-0">
                 <span class="font-label-md text-[10px] text-on-surface-variant uppercase tracking-wider">Siswa Terdata</span>
                 <span id="stat-total-students" class="font-code-block text-2xl font-bold text-primary mt-0.5">6 Siswa</span>
+                <span class="font-label-md text-[10px] text-on-surface-variant mt-0.5">Total akun siswa</span>
               </div>
             </div>
 
-            <div class="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex items-center gap-3.5">
-              <div class="w-11 h-11 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
+            <button type="button" id="card-pass-rate" class="text-left bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 hover:border-secondary hover:shadow-md transition-all flex items-center gap-3.5 cursor-pointer group">
+              <div class="w-11 h-11 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <span class="material-symbols-outlined text-2xl">task_alt</span>
               </div>
-              <div class="flex flex-col">
+              <div class="flex flex-col min-w-0">
                 <span class="font-label-md text-[10px] text-on-surface-variant uppercase tracking-wider">Tingkat Ketuntasan</span>
                 <span id="stat-pass-rate" class="font-code-block text-2xl font-bold text-secondary mt-0.5">83%</span>
+                <span class="font-label-md text-[10px] text-secondary font-semibold mt-0.5 flex items-center gap-0.5">
+                  <span>Lihat daftar tuntas</span>
+                  <span class="material-symbols-outlined text-xs">checklist</span>
+                </span>
               </div>
-            </div>
+            </button>
 
-            <div class="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex items-center gap-3.5">
-              <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+            <button type="button" id="card-remediation-count" class="text-left bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 hover:border-rose-400 hover:shadow-md transition-all flex items-center gap-3.5 cursor-pointer group">
+              <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <span class="material-symbols-outlined text-2xl">warning</span>
               </div>
-              <div class="flex flex-col">
+              <div class="flex flex-col min-w-0">
                 <span class="font-label-md text-[10px] text-on-surface-variant uppercase tracking-wider">Perlu Remedial</span>
                 <span id="stat-remediation-count" class="font-code-block text-2xl font-bold text-rose-600 mt-0.5">1 Siswa</span>
+                <span class="font-label-md text-[10px] text-rose-600 font-semibold mt-0.5 flex items-center gap-0.5">
+                  <span>Lihat detail sub-materi</span>
+                  <span class="material-symbols-outlined text-xs">person_alert</span>
+                </span>
               </div>
-            </div>
+            </button>
 
           </div>
 
@@ -333,19 +346,23 @@
 
         <!-- TAB 2: BUKU NILAI SISWA (GRADEBOOK) -->
         <div id="tab-buku-nilai" class="tab-pane hidden flex flex-col gap-6 w-full">
+          <div class="hidden print-only border-b-2 border-primary pb-3 mb-2">
+            <h1 class="font-headline-xl text-xl font-extrabold text-primary">Laporan Rekapitulasi Nilai &amp; Aktivitas Siswa — Ruang Logika</h1>
+            <p class="font-body-sm text-xs text-on-surface-variant">Platform Pembelajaran Interaktif Struktur Data &amp; Algoritma SMA (KKM &ge; 75)</p>
+          </div>
           <section id="buku-nilai-section" class="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 flex flex-col gap-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant/30">
               <div class="flex items-center gap-2.5">
-                <span class="material-symbols-outlined text-secondary text-2xl">menu_book</span>
+                <span class="material-symbols-outlined text-secondary text-2xl no-print">menu_book</span>
                 <div>
                   <h2 class="font-headline-lg text-lg font-bold text-primary">Buku Nilai Siswa (Rekapitulasi Cloud)</h2>
-                  <p id="gradebook-source-text" class="font-body-sm text-xs text-on-surface-variant">Data nilai hasil kuis dan tantangan yang disinkronkan otomatis dari Cloud Firestore.</p>
+                  <p id="gradebook-source-text" class="font-body-sm text-xs text-on-surface-variant no-print">Data nilai hasil kuis dan tantangan yang disinkronkan otomatis dari Cloud Firestore.</p>
                 </div>
               </div>
 
               <div class="flex items-center gap-2">
                 <span class="font-label-md text-xs px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-medium">KKM: &ge; 75</span>
-                <button type="button" onclick="window.print()" class="flex items-center gap-1 px-3 py-1 bg-surface-container-high text-primary rounded-lg font-headline-md text-xs font-semibold hover:bg-surface-container-highest transition">
+                <button type="button" onclick="window.print()" class="no-print flex items-center gap-1 px-3 py-1 bg-surface-container-high text-primary rounded-lg font-headline-md text-xs font-semibold hover:bg-surface-container-highest transition cursor-pointer">
                   <span class="material-symbols-outlined text-sm">print</span>
                   <span>Cetak</span>
                 </button>
@@ -353,7 +370,7 @@
             </div>
 
             <!-- Alat Buku Nilai: cari, filter, unduh, impor -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div class="flex flex-col sm:flex-row gap-2 flex-1">
                 <div class="relative flex items-center flex-1 max-w-sm">
                   <span class="material-symbols-outlined absolute left-3 text-outline text-lg pointer-events-none">search</span>
@@ -379,7 +396,7 @@
                 </button>
               </div>
             </div>
-            <p id="gradebook-count" class="font-label-md text-[11px] text-on-surface-variant -mt-1">Memuat data...</p>
+            <p id="gradebook-count" class="no-print font-label-md text-[11px] text-on-surface-variant -mt-1">Memuat data...</p>
 
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
