@@ -2,6 +2,19 @@
 <html lang="id">
 <head>
   <meta charset="utf-8"/>
+  <script>
+    // Halaman belajar khusus pengguna yang sudah masuk: tamu diarahkan ke login lalu kembali ke sini.
+    (function () {
+      var raw = null;
+      try { raw = localStorage.getItem('ruanglogika_user') || sessionStorage.getItem('ruanglogika_user'); } catch (e) {}
+      var user = null;
+      try { user = raw ? JSON.parse(raw) : null; } catch (e) {}
+      if (!user || !user.uid) {
+        var target = (location.pathname.split('/').pop() || 'index.html') + location.search + location.hash;
+        location.replace('login.html?next=' + encodeURIComponent(target) + '&need=belajar');
+      }
+    })();
+  </script>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
   <title>Kuis Evaluasi — Ruang Logika | Uji Pemahaman Stack &amp; Queue</title>
   <link rel="icon" type="image/svg+xml" href="/Ruang-Logika/assets/favicon-Beltn1uM.svg"/>
@@ -76,11 +89,11 @@
       }
     };
   </script>
-  <script type="module" crossorigin src="/Ruang-Logika/assets/kuis-Cvg-7CwH.js"></script>
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-B1-HLEqK.js">
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-DjVwaHzs.js">
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/materi-guru-BKZimRpa.js">
-  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/db-SSN2Dh2w.js">
+  <script type="module" crossorigin src="/Ruang-Logika/assets/kuis-wPgGARNB.js"></script>
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/auth-ChFcka-r.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/main-C4rMu_Zx.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/materi-guru-BWOUWa0f.js">
+  <link rel="modulepreload" crossorigin href="/Ruang-Logika/assets/db-C58nJKg1.js">
   <link rel="stylesheet" crossorigin href="/Ruang-Logika/assets/auth-qTdl4Zf6.css">
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col">
@@ -136,30 +149,41 @@
             <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-tertiary-fixed-dim text-on-tertiary-fixed">
               <span class="material-symbols-outlined text-base">task_alt</span>
             </span>
-            <span class="font-label-md text-xs uppercase tracking-wider text-secondary font-bold">Evaluasi Berpikir Komputasional</span>
+            <span id="quiz-header-label" class="font-label-md text-xs uppercase tracking-wider text-secondary font-bold">Kuis &amp; Evaluasi</span>
           </div>
-          <h1 class="font-headline-xl text-xl sm:text-2xl text-primary tracking-tight mt-1 font-bold">
-            Uji Kompetensi: Struktur Data Linear (Stack &amp; Queue)
+          <h1 id="quiz-header-title" class="font-headline-xl text-xl sm:text-2xl text-primary tracking-tight mt-1 font-bold">
+            Pilih Materi Uji Kompetensi
           </h1>
           <p id="quiz-user-greeting" class="font-body-sm text-xs sm:text-sm text-on-surface-variant max-w-2xl mt-0.5">
-            Memuat identitas peserta evaluasi kuis...
+            Setiap materi memiliki 5 soal. Capai skor minimal 75 pada setiap uji inti untuk membuka sertifikat.
           </p>
         </div>
 
         <!-- Quick Metrics Bar -->
-        <div class="flex items-center gap-3 shrink-0">
+        <div id="quiz-metrics" class="hidden items-center gap-3 shrink-0">
           <div class="flex items-center gap-2.5 bg-surface-container-low px-3.5 py-2 rounded-xl border border-outline-variant/40">
-            <span class="material-symbols-outlined text-secondary text-xl">cloud_sync</span>
+            <span class="material-symbols-outlined text-tertiary-fixed-dim text-xl">timer</span>
             <div class="flex flex-col">
-              <span class="font-label-md text-[10px] text-on-surface-variant uppercase leading-none">Database</span>
-              <span id="quiz-db-label" class="font-label-md text-xs font-bold text-secondary leading-tight">Firestore Cloud</span>
+              <span class="font-label-md text-[10px] text-on-surface-variant uppercase leading-none">Waktu Berjalan</span>
+              <span id="quiz-timer-display" class="font-code-block text-sm sm:text-base font-bold text-primary leading-tight">00:00</span>
             </div>
           </div>
         </div>
       </div>
 
+      <!-- PILIH MATERI UJI KOMPETENSI (diisi js/quiz.js) -->
+      <div id="quiz-select-panel" class="w-full flex flex-col gap-6">
+        <div id="quiz-select-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+        <div id="quiz-select-list" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </div>
+
       <!-- ACTIVE QUIZ PANEL -->
-      <div id="quiz-active-panel" class="w-full flex flex-col gap-5">
+      <div id="quiz-active-panel" class="hidden w-full flex flex-col gap-5">
+
+        <button id="btn-quiz-back" type="button" class="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary font-headline-md text-xs font-semibold transition cursor-pointer">
+          <span class="material-symbols-outlined text-base">arrow_back</span>
+          <span>Kembali ke daftar materi</span>
+        </button>
 
         <!-- Top Progress Tracker & Number Pills -->
         <div class="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex flex-col lg:flex-row items-center justify-between gap-4">
@@ -196,7 +220,7 @@
 
           <!-- Question Text -->
           <div>
-            <h2 id="quiz-question-text" class="font-headline-lg text-base sm:text-lg lg:text-xl font-bold text-primary leading-relaxed">
+            <h2 id="quiz-question-text" class="font-headline-lg text-base sm:text-lg lg:text-xl font-bold text-primary leading-relaxed whitespace-pre-line">
               Memuat butir pertanyaan evaluasi...
             </h2>
           </div>
@@ -287,7 +311,11 @@
           <div class="flex flex-wrap items-center justify-center gap-3 pt-3">
             <button id="btn-restart-quiz" type="button" class="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-surface-container-high text-primary font-headline-md text-xs sm:text-sm font-bold hover:bg-surface-container-highest transition cursor-pointer">
               <span class="material-symbols-outlined text-base">replay</span>
-              <span>Ulangi Kuis</span>
+              <span>Ulangi Uji Ini</span>
+            </button>
+            <button id="btn-quiz-choose" type="button" class="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white text-primary font-headline-md text-xs sm:text-sm font-bold shadow-sm hover:bg-surface-container-high transition cursor-pointer">
+              <span class="material-symbols-outlined text-base">list_alt</span>
+              <span>Pilih Materi Lain</span>
             </button>
             <a href="dashboard-siswa.html" class="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-tertiary-fixed-dim text-on-tertiary-fixed font-headline-md text-xs sm:text-sm font-bold shadow hover:brightness-105 transition">
               <span class="material-symbols-outlined text-base">dashboard</span>
@@ -328,7 +356,7 @@
   <!-- Google Stitch Footer -->
   <footer class="w-full bg-surface-container-lowest border-t border-outline-variant/40 py-8 transition-colors mt-auto">
     <div class="w-[95vw] mx-auto px-2 sm:px-4 flex flex-col gap-6">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         <div class="flex flex-col gap-2 md:col-span-1">
           <div class="flex items-center gap-2">
@@ -348,16 +376,6 @@
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <span class="font-headline-md text-sm font-semibold text-on-surface mb-1">Navigasi Pembelajaran</span>
-          <a class="font-body-sm text-xs text-on-surface-variant hover:text-secondary transition-colors" href="index.html">Beranda</a>
-          <a class="font-body-sm text-xs text-on-surface-variant hover:text-secondary transition-colors" href="peta-belajar.html">Peta Belajar</a>
-          <a class="font-body-sm text-xs text-on-surface-variant hover:text-secondary transition-colors" href="materi.html">Materi Pembelajaran</a>
-          <a class="font-body-sm text-xs text-on-surface-variant hover:text-secondary transition-colors" href="laboratorium.html">Laboratorium Virtual</a>
-          <a class="font-body-sm text-xs text-on-surface-variant hover:text-secondary transition-colors" href="tantangan.html">Tantangan Kasus</a>
-          <a class="font-body-sm text-xs text-secondary font-bold" href="kuis.html">Kuis &amp; Evaluasi</a>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
           <span class="font-headline-md text-sm font-semibold text-on-surface mb-1">Pengembang &amp; Sistem</span>
           <div class="p-3.5 rounded-xl bg-surface-container border border-outline-variant/60 flex flex-col gap-1">
             <span class="font-label-md text-[11px] text-on-surface-variant">Penanggung Jawab Sistem:</span>
@@ -368,13 +386,10 @@
 
       </div>
 
-      <div class="border-t border-outline-variant/40 pt-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-        <p class="font-body-sm text-xs text-on-surface-variant text-center sm:text-left">
-          &copy; 2026 Ruang Logika. Hak Cipta Dilindungi. Pengembang: Yusuf Nurul Huda
+      <div class="border-t border-outline-variant/40 pt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
+        <p class="font-body-sm text-xs text-on-surface-variant text-center">
+          © 2026 Ruang Logika
         </p>
-        <div class="flex items-center gap-4">
-          <span class="font-label-md text-xs text-on-surface-variant font-medium">Struktur Data Linear (Stack &amp; Queue)</span>
-        </div>
       </div>
     </div>
   </footer>
