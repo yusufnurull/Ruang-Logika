@@ -868,7 +868,6 @@ const LKPD_QUESTIONS = {
   q1: "Apa yang terjadi saat PUSH elemen ke-6 pada stack penuh, dan mengapa?",
   q2: "Setelah PUSH beberapa data lalu POP sekali, data mana yang keluar? (LIFO)",
   q3: "Setelah ENQUEUE beberapa data lalu DEQUEUE sekali, data mana yang keluar dan di mana FRONT? (FIFO)",
-  q5: "Peran penunjuk FRONT dan REAR pada Queue serta perbedaannya dibanding 1 pintu akses pada Stack.",
   q4: "Perbedaan pintu masuk/keluar Stack dan Queue beserta contoh penerapannya."
 };
 

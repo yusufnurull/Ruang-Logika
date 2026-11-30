@@ -7,12 +7,10 @@
 
 import { recordLabOp } from "./progress.js";
 import { escapeHtml } from "./store.js";
-import { openModal } from "./ui.js";
 
 // Konfigurasi & State Mesin Laboratorium
 export const LabEngine = {
   currentMode: "stack", // "stack" | "queue"
-  currentSubmateri: "stack", // "stack" | "queue" | "komparasi"
   maxCapacity: 5,       // Maksimal 5 elemen virtual
   stackData: ["Data A", "Data B", "Data C"],
   queueData: ["Antrean 1", "Antrean 2", "Antrean 3"],
@@ -25,12 +23,6 @@ export const LabEngine = {
   ]
 };
 
-const SUBMATERI_HINTS = {
-  stack: "Fokus: Stack (LIFO)",
-  queue: "Fokus: Queue (FIFO)",
-  komparasi: "Fokus: Perbandingan Stack & Queue"
-};
-
 // Inisialisasi saat file dimuat
 document.addEventListener("DOMContentLoaded", () => {
   initLabEventListeners();
@@ -38,17 +30,9 @@ document.addEventListener("DOMContentLoaded", () => {
   renderLabState();
   appendTerminalLog(`Sistem Laboratorium Interaktif diinisialisasi. Mode awal: STACK (LIFO). Kapasitas: ${LabEngine.maxCapacity} elemen.`, "text-secondary-fixed");
 
-  // Buka langsung sub-materi/mode dari parameter URL (misal dari Peta Belajar Pos 03 atau Pos 06)
+  // Buka langsung mode Queue melalui tautan laboratorium.html?mode=queue (Peta Belajar Pos 06)
   const params = new URLSearchParams(window.location.search);
-  const subParam = params.get("submateri");
-  const modeParam = params.get("mode");
-  if (subParam && SUBMATERI_HINTS[subParam]) {
-    setLabSubmateri(subParam);
-  } else if (modeParam === "queue") {
-    setLabSubmateri("queue");
-  } else {
-    setLabSubmateri("stack");
-  }
+  if (params.get("mode") === "queue") switchLabMode("queue");
 });
 
 /**
@@ -84,31 +68,15 @@ function playEnterAnimation(el, className) {
  * 1. INISIALISASI EVENT LISTENERS KONTROL
  */
 function initLabEventListeners() {
-  // Dropdown Sub-Materi & Tombol Petunjuk Lab
-  const subSelect = document.getElementById("lab-submateri-select");
-  if (subSelect) {
-    subSelect.addEventListener("change", (e) => setLabSubmateri(e.target.value));
-  }
-  const btnGuide = document.getElementById("btn-lab-guide");
-  if (btnGuide) {
-    btnGuide.addEventListener("click", openLabGuideModal);
-  }
-
   // Mode Switcher Buttons
   const btnModeStack = document.getElementById("btn-mode-stack");
   const btnModeQueue = document.getElementById("btn-mode-queue");
 
   if (btnModeStack) {
-    btnModeStack.addEventListener("click", () => {
-      if (LabEngine.currentSubmateri === "komparasi") switchLabMode("stack");
-      else setLabSubmateri("stack");
-    });
+    btnModeStack.addEventListener("click", () => switchLabMode("stack"));
   }
   if (btnModeQueue) {
-    btnModeQueue.addEventListener("click", () => {
-      if (LabEngine.currentSubmateri === "komparasi") switchLabMode("queue");
-      else setLabSubmateri("queue");
-    });
+    btnModeQueue.addEventListener("click", () => switchLabMode("queue"));
   }
 
   // Stack Action Buttons
@@ -165,70 +133,8 @@ function initLabEventListeners() {
 }
 
 /**
- * 2. PERALIHAN SUB-MATERI & MODE SIMULATOR (Stack vs Queue)
+ * 2. PERALIHAN MODE SIMULATOR (Stack vs Queue)
  */
-export function setLabSubmateri(submateri) {
-  const val = SUBMATERI_HINTS[submateri] ? submateri : "stack";
-  LabEngine.currentSubmateri = val;
-
-  const subSelect = document.getElementById("lab-submateri-select");
-  if (subSelect && subSelect.value !== val) subSelect.value = val;
-
-  const hintEl = document.getElementById("lab-submateri-hint");
-  if (hintEl) hintEl.textContent = SUBMATERI_HINTS[val];
-
-  if (val === "stack" && LabEngine.currentMode !== "stack") {
-    switchLabMode("stack");
-  } else if (val === "queue" && LabEngine.currentMode !== "queue") {
-    switchLabMode("queue");
-  }
-
-  window.dispatchEvent(new CustomEvent("rl:lab-submateri", { detail: { submateri: val } }));
-}
-
-function openLabGuideModal() {
-  const bodyHtml = `
-    <div class="flex flex-col gap-3 text-xs text-on-surface leading-relaxed">
-      <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-start gap-2.5">
-        <span class="w-6 h-6 rounded-full bg-secondary text-on-secondary font-bold flex items-center justify-center shrink-0">1</span>
-        <div>
-          <strong class="text-primary block">Pilih Sub-Materi di Bagian Atas</strong>
-          <span class="text-on-surface-variant">Gunakan dropdown <em>Pilih Sub-Materi Lab</em> untuk memilih praktik Stack (LIFO), Queue (FIFO), atau Perbandingan. Misi Praktikum dan LKPD Virtual akan menyesuaikan secara otomatis.</span>
-        </div>
-      </div>
-      <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-start gap-2.5">
-        <span class="w-6 h-6 rounded-full bg-secondary text-on-secondary font-bold flex items-center justify-center shrink-0">2</span>
-        <div>
-          <strong class="text-primary block">Jalankan Operasi Simulator (Maksimal 5 Slot)</strong>
-          <span class="text-on-surface-variant">Masukkan nilai pada kolom <em>Nilai / Elemen Data</em> (atau klik ikon dadu untuk nilai acak), lalu tekan <strong>PUSH / POP / PEEK</strong> (Stack) atau <strong>ENQUEUE / DEQUEUE / CHECK</strong> (Queue).</span>
-        </div>
-      </div>
-      <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-start gap-2.5">
-        <span class="w-6 h-6 rounded-full bg-secondary text-on-secondary font-bold flex items-center justify-center shrink-0">3</span>
-        <div>
-          <strong class="text-primary block">Amati Pointer, Scaffolding &amp; Terminal Log</strong>
-          <span class="text-on-surface-variant">Perhatikan pergerakan pointer <strong>TOP</strong> (Stack) dan <strong>FRONT / REAR</strong> (Queue), baca penjelasan logika real-time di bawah canvas, dan cek jejak eksekusi pada Terminal Log.</span>
-        </div>
-      </div>
-      <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-start gap-2.5">
-        <span class="w-6 h-6 rounded-full bg-secondary text-on-secondary font-bold flex items-center justify-center shrink-0">4</span>
-        <div>
-          <strong class="text-primary block">Tuntaskan Misi Praktikum &amp; Kirim LKPD Virtual</strong>
-          <span class="text-on-surface-variant">Setiap misi praktikum di atas canvas akan tercentang otomatis (+10 XP). Setelah syarat observasi terpenuhi, tuliskan hasil pengamatan pada LKPD Virtual dan klik <strong>Kirim LKPD ke Guru</strong>.</span>
-        </div>
-      </div>
-    </div>
-  `;
-  openModal({
-    title: "Petunjuk / Cara Penggunaan Lab Interaktif",
-    icon: "help",
-    bodyHtml,
-    confirmText: "Mengerti, Mulai Praktikum",
-    cancelText: null,
-    wide: true
-  });
-}
-
 export function switchLabMode(mode) {
   if (LabEngine.currentMode === mode || LabEngine.busy) return;
   LabEngine.currentMode = mode;
@@ -246,8 +152,8 @@ export function switchLabMode(mode) {
   const resetBtnLabel = document.getElementById("reset-button-label");
 
   if (mode === "stack") {
-    btnStack.className = "flex items-center gap-2 px-3.5 py-2 rounded-lg font-headline-md text-xs sm:text-sm bg-primary text-on-primary transition-all shadow-sm cursor-pointer";
-    btnQueue.className = "flex items-center gap-2 px-3.5 py-2 rounded-lg font-headline-md text-xs sm:text-sm text-on-surface-variant hover:text-on-surface transition-all cursor-pointer";
+    btnStack.className = "flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm bg-primary text-on-primary transition-all shadow-sm";
+    btnQueue.className = "flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm text-on-surface-variant hover:text-on-surface transition-all";
     stackActions.classList.remove("hidden");
     queueActions.classList.add("hidden");
     stackCanvas.classList.remove("hidden");
@@ -262,8 +168,8 @@ export function switchLabMode(mode) {
 
     appendTerminalLog("Beralih ke Simulator Stack (LIFO). Pointer vertikal TOP diaktifkan.", "text-tertiary-fixed font-bold");
   } else {
-    btnQueue.className = "flex items-center gap-2 px-3.5 py-2 rounded-lg font-headline-md text-xs sm:text-sm bg-primary text-on-primary transition-all shadow-sm cursor-pointer";
-    btnStack.className = "flex items-center gap-2 px-3.5 py-2 rounded-lg font-headline-md text-xs sm:text-sm text-on-surface-variant hover:text-on-surface transition-all cursor-pointer";
+    btnQueue.className = "flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm bg-primary text-on-primary transition-all shadow-sm";
+    btnStack.className = "flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm text-on-surface-variant hover:text-on-surface transition-all";
     stackActions.classList.add("hidden");
     queueActions.classList.remove("hidden");
     stackCanvas.classList.add("hidden");

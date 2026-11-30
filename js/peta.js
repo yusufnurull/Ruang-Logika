@@ -27,6 +27,12 @@ function lockHint(pos, state) {
   return `Buka setelah ${names} tuntas`;
 }
 
+/** Ajakan singkat di kartu pos: kartu diklik langsung membuka halaman belajarnya. */
+function ctaRow(pos) {
+  const label = pos.status === "selesai" ? "Ulas lagi" : (pos.status === "aktif" && pos.done ? "Lanjutkan" : "Mulai belajar");
+  return `<span class="mt-3 inline-flex items-center gap-1 self-start font-headline-md text-xs font-bold text-secondary group-hover:gap-2 transition-all">${label}<span class="material-symbols-outlined text-base">arrow_forward</span></span>`;
+}
+
 function cardHtml(pos, state) {
   const click = `data-pos-id="${pos.id}" data-category="${pos.category}"`;
   const title = escapeHtml(pos.title);
@@ -54,6 +60,7 @@ function cardHtml(pos, state) {
             </span>
             <span class="text-secondary font-semibold">✨ ${pos.xpReward} XP Diperoleh</span>
           </div>
+          ${ctaRow(pos)}
         </div>
       </div>`;
   }
@@ -81,6 +88,7 @@ function cardHtml(pos, state) {
             <span>Progres Pos</span>
             <span class="font-bold text-secondary">${pos.done} dari ${pos.total} Langkah</span>
           </div>
+          ${ctaRow(pos)}
         </div>
       </div>`;
   }
@@ -102,6 +110,7 @@ function cardHtml(pos, state) {
             <span class="text-tertiary-container font-semibold">🎁 Hadiah: ${pos.xpReward} XP</span>
             <span>${escapeHtml(pos.time)}</span>
           </div>
+          ${ctaRow(pos)}
         </div>
       </div>`;
   }
@@ -150,7 +159,10 @@ function renderRoadmap(state) {
   const guide = `<div class="absolute left-7 sm:left-10 top-6 bottom-6 w-0.5 bg-gradient-to-b from-secondary via-secondary to-outline-variant/40 -z-0"></div>`;
   container.innerHTML = guide + state.pos.map(pos => cardHtml(pos, state)).join("");
   container.querySelectorAll("[data-pos-id]").forEach(card => {
-    card.addEventListener("click", () => selectNode(Number(card.dataset.posId), true));
+    card.setAttribute("role", "link");
+    card.setAttribute("tabindex", "0");
+    card.addEventListener("click", () => openPos(Number(card.dataset.posId)));
+    card.addEventListener("keydown", e => { if (e.key === "Enter") openPos(Number(card.dataset.posId)); });
   });
   applyFilter();
 }
@@ -214,41 +226,17 @@ export function selectNode(id, fromClick = false) {
 
   const ctaLink = document.getElementById("station-cta-link");
   const ctaText = document.getElementById("station-cta-text");
-  const materiLink = document.getElementById("station-materi-link");
-  const materiText = document.getElementById("station-materi-text");
   if (pos.status === "terkunci") {
     const firstPending = pos.prereq.map(pid => state.pos[pid - 1]).find(p => !p.complete) || state.pos[pos.prereq[0] - 1];
     ctaLink.href = firstPending.link;
     ctaText.textContent = `Selesaikan ${shortBadge(firstPending).replace("POS ", "Pos ")} Dulu`;
-    if (materiLink) {
-      materiLink.classList.add("hidden");
-      materiLink.classList.remove("flex");
-    }
   } else if (pos.status === "selesai") {
     ctaLink.href = pos.link;
     ctaText.textContent = pos.id === 7 ? "Ulangi Kuis Komprehensif" : `Tinjau Ulang: ${pos.linkText}`;
-    if (materiLink) {
-      const showSecondaryMateri = pos.materiLink && !String(pos.link).startsWith("materi.html");
-      materiLink.classList.toggle("hidden", !showSecondaryMateri);
-      materiLink.classList.toggle("flex", showSecondaryMateri);
-      if (showSecondaryMateri) {
-        materiLink.href = pos.materiLink;
-        if (materiText) materiText.textContent = pos.materiLabel || "Baca Materi Pos Ini";
-      }
-    }
   } else {
     const next = pos.items.find(item => !item.done);
     ctaLink.href = pos.link;
     ctaText.textContent = next && pos.done > 0 ? `${pos.linkText} (lanjut)` : pos.linkText;
-    if (materiLink) {
-      const showSecondaryMateri = pos.materiLink && !String(pos.link).startsWith("materi.html");
-      materiLink.classList.toggle("hidden", !showSecondaryMateri);
-      materiLink.classList.toggle("flex", showSecondaryMateri);
-      if (showSecondaryMateri) {
-        materiLink.href = pos.materiLink;
-        if (materiText) materiText.textContent = pos.materiLabel || "Baca Materi Pos Ini";
-      }
-    }
   }
 
   const outcomesList = document.getElementById("station-outcomes");
@@ -327,19 +315,36 @@ function render() {
   return state;
 }
 
-function init() {
-  const state = render();
-  initFilters();
-  const hashMatch = (window.location.hash || "").match(/^#pos-(\d)$/);
-  const initial = hashMatch ? Number(hashMatch[1]) : (state.active ? state.active.id : 7);
-  selectNode(initial);
-  window.addEventListener("rl:progress", () => {
-    render();
-    if (selectedId) selectNode(selectedId);
-  });
+/** Buka halaman pos; pos terkunci hanya menampilkan syaratnya. */
+function openPos(id) {
+  const state = computeState();
+  const pos = state.pos.find(item => item.id === id);
+  if (!pos) return;
+  if (pos.status === "terkunci") {
+    if (window.showAppToast) window.showAppToast(`Pos ${String(pos.id).padStart(2, "0")} masih terkunci. ${lockHint(pos, state)}`, "warning", "lock");
+    return;
+  }
+  window.location.href = pos.link;
 }
 
-window.selectNode = (id) => selectNode(id, true);
+/** Sorot kartu pos tertentu (misalnya dari tautan peta-belajar.html#pos-3). */
+function highlightPos(id) {
+  const card = document.querySelector(`[data-pos-id="${id}"]`);
+  if (!card) return;
+  card.classList.add("ring-2", "ring-secondary", "ring-offset-2");
+  setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+}
+
+function init() {
+  render();
+  initFilters();
+  const hashMatch = (window.location.hash || "").match(/^#pos-(\d)$/);
+  if (hashMatch) highlightPos(Number(hashMatch[1]));
+  window.addEventListener("rl:progress", () => render());
+}
+
+window.selectNode = (id) => highlightPos(id);
+window.openPos = openPos;
 window.handleBookmarkStation = handleBookmarkStation;
 
 init();

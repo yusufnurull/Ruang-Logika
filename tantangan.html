@@ -154,15 +154,19 @@
             </span>
             <span class="font-label-md text-xs uppercase tracking-wider text-secondary font-bold">Aktivitas Pemecahan Masalah</span>
           </div>
-          <h1 class="font-headline-xl text-xl sm:text-2xl text-primary tracking-tight mt-1 font-bold">
-            Tantangan Interaktif Kasus Algoritma
+          <h1 id="tantangan-header-title" class="font-headline-xl text-xl sm:text-2xl text-primary tracking-tight mt-1 font-bold">
+            Pilih Tantangan
           </h1>
-          <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant max-w-2xl mt-0.5">
-            Uji kemampuan analisis logikamu pada kasus nyata! Pilih struktur data yang tepat dan susun urutan operasinya untuk mendapatkan umpan balik instan serta tambahan XP.
+          <p id="tantangan-header-desc" class="font-body-sm text-xs sm:text-sm text-on-surface-variant max-w-2xl mt-0.5">
+            Klik salah satu kartu di bawah untuk mulai.
           </p>
         </div>
 
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex items-center gap-3 shrink-0 flex-wrap">
+          <button id="btn-tantangan-back" type="button" class="hidden items-center gap-1.5 px-4 py-2.5 rounded-xl bg-surface-container-high text-primary font-headline-md text-xs font-bold hover:bg-surface-container-highest transition cursor-pointer">
+            <span class="material-symbols-outlined text-base">arrow_back</span>
+            <span>Pilih Tantangan Lain</span>
+          </button>
           <div class="bg-surface-container-low px-4 py-2.5 rounded-xl border border-outline-variant/40 text-center">
             <span class="font-label-md text-[10px] text-on-surface-variant uppercase block">Misi Selesai</span>
             <span id="header-completed-count" class="font-code-block text-sm font-bold text-primary">2 Kasus Inti</span>
@@ -174,28 +178,11 @@
         </div>
       </div>
 
-      <!-- Category Tabs Filter per Sub-Materi / Bab -->
-      <section id="challenge-category-tabs" class="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 shadow-sm border border-outline-variant/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex flex-col gap-0.5">
-          <span class="font-label-md text-[10px] font-bold uppercase tracking-wider text-secondary">Filter Sub-Materi Kasus</span>
-          <p id="challenge-tab-subtitle" class="font-body-sm text-xs text-on-surface-variant">Pilih Bab / Sub-Materi untuk menampilkan studi kasus yang relevan.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 p-1.5 bg-surface-container rounded-xl" role="tablist" aria-label="Kategori Sub-Materi Tantangan Kasus">
-          <button type="button" role="tab" aria-selected="true" data-case-tab="stack" class="challenge-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm font-bold bg-primary text-on-primary shadow-sm transition cursor-pointer">
-            <span class="material-symbols-outlined text-base">layers</span>
-            <span>Bab 2: Stack (LIFO)</span>
-            <span id="tab-count-stack" class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-white">0/2 Tuntas</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-case-tab="queue" class="challenge-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm font-semibold text-on-surface-variant hover:text-on-surface transition cursor-pointer">
-            <span class="material-symbols-outlined text-base">queue</span>
-            <span>Bab 3: Queue (FIFO)</span>
-            <span id="tab-count-queue" class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">0/2 Tuntas</span>
-          </button>
-        </div>
-      </section>
+      <!-- PILIHAN TANTANGAN (diisi js/tantangan-menu.js) -->
+      <section id="tantangan-menu" class="grid grid-cols-1 md:grid-cols-2 gap-5"></section>
 
       <!-- KASUS 1: ANTREAN KANTIN (QUEUE - FIFO) -->
-      <section id="section-case1" data-case-category="queue" class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6 scroll-mt-20">
+      <section id="section-case1" class="hidden bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6">
         
         <!-- Header Kasus 1 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
@@ -340,7 +327,7 @@
       </section>
 
       <!-- KASUS 2: FITUR UNDO/REDO TEKS EDITOR (STACK - LIFO) -->
-      <section id="section-case2" data-case-category="stack" class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6 scroll-mt-20">
+      <section id="section-case2" class="hidden bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6">
         
         <!-- Header Kasus 2 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
@@ -487,7 +474,7 @@
 
 
       <!-- KASUS 3: PEMERIKSAAN KURUNG SEIMBANG (STACK - TRACING) -->
-      <section id="section-case3" data-case-category="stack" class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6 scroll-mt-20">
+      <section id="section-case3" class="hidden bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6 scroll-mt-20">
 
         <!-- Header Kasus 3 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
@@ -606,7 +593,7 @@
       </section>
 
       <!-- KASUS 4: SUSUN ALGORITMA LOKET TIKET BIOSKOP (QUEUE - FIFO) -->
-      <section id="section-case4" data-case-category="queue" class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6 scroll-mt-20">
+      <section id="section-case4" class="hidden bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-6 scroll-mt-20">
 
         <!-- Header Kasus 4 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
@@ -682,7 +669,7 @@
       </section>
 
       <!-- LOG PERCOBAAN & PERSENTASE KEBERHASILAN -->
-      <section id="section-attempt-log" class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-5 scroll-mt-20">
+      <section id="section-attempt-log" class="hidden bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-outline-variant/30 flex flex-col gap-5 scroll-mt-20">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
           <div class="flex items-center gap-3">
             <span class="w-9 h-9 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shadow-xs">
@@ -714,11 +701,11 @@
         </div>
       </section>
 
-      <!-- ARENA SIMULASI EKSPLORASI LANJUTAN (Bento Companion terfilter per sub-materi) -->
-      <section class="grid grid-cols-1 gap-5 mt-2">
+      <!-- ARENA SIMULASI EKSPLORASI LANJUTAN (Bento Companion) -->
+      <section id="section-eksplorasi" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5 scroll-mt-24">
         
         <!-- Simulator 1: Pembalik String LIFO -->
-        <div data-case-category="stack" class="bg-primary-container text-on-primary-container rounded-2xl p-5 border border-outline-variant/40 flex flex-col gap-4 shadow-sm">
+        <div class="bg-primary-container text-on-primary-container rounded-2xl p-5 border border-outline-variant/40 flex flex-col gap-4 shadow-sm">
           <div class="flex items-center justify-between pb-2 border-b border-white/10">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-tertiary-fixed-dim text-lg">swap_horiz</span>
@@ -766,7 +753,7 @@
         </div>
 
         <!-- Simulator 2: Antrean Kafetaria FIFO -->
-        <div data-case-category="queue" class="bg-primary-container text-on-primary-container rounded-2xl p-5 border border-outline-variant/40 flex flex-col gap-4 shadow-sm">
+        <div class="bg-primary-container text-on-primary-container rounded-2xl p-5 border border-outline-variant/40 flex flex-col gap-4 shadow-sm">
           <div class="flex items-center justify-between pb-2 border-b border-white/10">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-secondary text-lg">sync_alt</span>
@@ -908,5 +895,6 @@
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/challenge.js"></script>
   <script type="module" src="js/tantangan-lanjut.js"></script>
+  <script type="module" src="js/tantangan-menu.js"></script>
 </body>
 </html>

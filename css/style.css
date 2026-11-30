@@ -571,3 +571,6 @@ pre,
 input.pl-9,
 select.pl-9 { padding-left: 2.25rem; }
 input.pr-10 { padding-right: 2.5rem; }
+
+/* Materi: bab yang belum terbuka hanya menampilkan kartu petunjuk */
+.rl-bab-locked > :not(.rl-lock-note) { display: none !important; }

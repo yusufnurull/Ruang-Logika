@@ -204,13 +204,11 @@ export async function renderStudentMateri() {
   const toc = document.getElementById("toc-materi-guru");
   const count = document.getElementById("toc-materi-guru-count");
   if (!visible.length) {
-    section.dataset.hasGuruMateri = "0";
     section.classList.add("hidden"); section.classList.remove("flex");
     if (toc) { toc.classList.add("hidden"); toc.classList.remove("flex"); }
-    window.dispatchEvent(new CustomEvent("rl:materi-guru-ready", { detail: { count: 0 } }));
     return;
   }
-  section.dataset.hasGuruMateri = "1";
+  section.classList.remove("hidden"); section.classList.add("flex");
   if (toc) { toc.classList.remove("hidden"); toc.classList.add("flex"); }
   if (count) count.textContent = String(visible.length);
 
@@ -230,7 +228,6 @@ export async function renderStudentMateri() {
         </details>` : ""}
       </article>`;
   }).join("");
-  window.dispatchEvent(new CustomEvent("rl:materi-guru-ready", { detail: { count: visible.length } }));
 }
 
 // ==========================================================================
