@@ -81,11 +81,12 @@ if (document.readyState === "loading") {
  */
 export function initNavigationHighlight() {
   const currentPath = window.location.pathname.split("/").pop() || "index.html";
+  const effectivePath = currentPath === "materi.html" ? "peta-belajar.html" : currentPath;
   const navLinks = document.querySelectorAll("header nav a");
 
   navLinks.forEach(link => {
     const href = link.getAttribute("href");
-    if (href === currentPath || (currentPath === "" && href === "index.html")) {
+    if (href === effectivePath || (effectivePath === "" && href === "index.html")) {
       link.className = "px-3 py-2 transition-colors bg-primary-container text-on-primary-container font-headline-md text-body-sm rounded-lg shadow-sm";
       link.setAttribute("aria-current", "page");
     } else {
@@ -319,19 +320,19 @@ export function initMobileDrawerNav() {
     drawer.id = "mobile-nav-drawer";
     drawer.className = "fixed top-0 bottom-0 left-0 w-72 max-w-[85vw] bg-surface-container-lowest z-50 shadow-2xl flex flex-col justify-between -translate-x-full mobile-nav-drawer-transition border-r border-outline-variant/30";
     
-    // Quick Nav Links 6 Item Wajib
+    // Quick Nav Links (Single Entry Point ke Materi lewat Peta Belajar)
     const navItems = [
       { name: "Beranda", url: "index.html", icon: "home" },
       { name: "Peta Belajar", url: "peta-belajar.html", icon: "map" },
-      { name: "Materi Pembelajaran", url: "materi.html", icon: "menu_book" },
       { name: "Laboratorium Virtual", url: "laboratorium.html", icon: "science" },
       { name: "Studi Kasus (Tantangan)", url: "tantangan.html", icon: "psychology" },
       { name: "Uji Kompetensi (Kuis)", url: "kuis.html", icon: "task_alt" }
     ];
 
+    const activeDrawerPath = currentPath === "materi.html" ? "peta-belajar.html" : currentPath;
     let navListHtml = "";
     navItems.forEach(item => {
-      const isActive = item.url === currentPath || (currentPath === "" && item.url === "index.html");
+      const isActive = item.url === activeDrawerPath || (activeDrawerPath === "" && item.url === "index.html");
       navListHtml += `
         <a href="${item.url}" class="mobile-nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-headline-md font-semibold transition ${
           isActive 

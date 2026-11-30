@@ -214,17 +214,41 @@ export function selectNode(id, fromClick = false) {
 
   const ctaLink = document.getElementById("station-cta-link");
   const ctaText = document.getElementById("station-cta-text");
+  const materiLink = document.getElementById("station-materi-link");
+  const materiText = document.getElementById("station-materi-text");
   if (pos.status === "terkunci") {
     const firstPending = pos.prereq.map(pid => state.pos[pid - 1]).find(p => !p.complete) || state.pos[pos.prereq[0] - 1];
     ctaLink.href = firstPending.link;
     ctaText.textContent = `Selesaikan ${shortBadge(firstPending).replace("POS ", "Pos ")} Dulu`;
+    if (materiLink) {
+      materiLink.classList.add("hidden");
+      materiLink.classList.remove("flex");
+    }
   } else if (pos.status === "selesai") {
     ctaLink.href = pos.link;
     ctaText.textContent = pos.id === 7 ? "Ulangi Kuis Komprehensif" : `Tinjau Ulang: ${pos.linkText}`;
+    if (materiLink) {
+      const showSecondaryMateri = pos.materiLink && !String(pos.link).startsWith("materi.html");
+      materiLink.classList.toggle("hidden", !showSecondaryMateri);
+      materiLink.classList.toggle("flex", showSecondaryMateri);
+      if (showSecondaryMateri) {
+        materiLink.href = pos.materiLink;
+        if (materiText) materiText.textContent = pos.materiLabel || "Baca Materi Pos Ini";
+      }
+    }
   } else {
     const next = pos.items.find(item => !item.done);
     ctaLink.href = pos.link;
     ctaText.textContent = next && pos.done > 0 ? `${pos.linkText} (lanjut)` : pos.linkText;
+    if (materiLink) {
+      const showSecondaryMateri = pos.materiLink && !String(pos.link).startsWith("materi.html");
+      materiLink.classList.toggle("hidden", !showSecondaryMateri);
+      materiLink.classList.toggle("flex", showSecondaryMateri);
+      if (showSecondaryMateri) {
+        materiLink.href = pos.materiLink;
+        if (materiText) materiText.textContent = pos.materiLabel || "Baca Materi Pos Ini";
+      }
+    }
   }
 
   const outcomesList = document.getElementById("station-outcomes");

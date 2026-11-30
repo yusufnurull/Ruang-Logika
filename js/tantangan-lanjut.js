@@ -5,7 +5,7 @@
  * Pengembang: Yusuf Nurul Huda
  */
 
-import { showFeedbackModal } from "./challenge.js";
+import { showFeedbackModal, switchChallengeTab } from "./challenge.js";
 import { recordChallengeAttempt, computeState, CASE_META } from "./progress.js";
 import { getProgress, escapeHtml } from "./store.js";
 import { formatDateTime } from "./ui.js";
@@ -417,7 +417,7 @@ function renderLog() {
             <span class="font-label-md text-[10px] px-2 py-0.5 rounded-full ${meta.type === "Stack" ? "bg-secondary-container text-on-secondary-container" : "bg-tertiary-fixed text-on-tertiary-fixed"} font-bold">${meta.type}</span>
             <span class="font-label-md text-[10px] font-bold ${c.solvedAt ? "text-secondary" : "text-on-surface-variant"}">${c.solvedAt ? "✓ TUNTAS" : (c.attempts ? "BELUM TUNTAS" : "BELUM DICOBA")}</span>
           </div>
-          <a href="#section-${id}" class="font-headline-md text-xs font-bold text-primary leading-snug hover:text-secondary">${escapeHtml(meta.title)}</a>
+          <a href="#section-${id}" data-jump-case="${id}" class="font-headline-md text-xs font-bold text-primary leading-snug hover:text-secondary">${escapeHtml(meta.title)}</a>
           <div class="flex items-end justify-between">
             <span class="font-display-lg text-2xl font-extrabold ${c.solvedAt ? "text-secondary" : "text-primary"} leading-none">${rate}%</span>
             <span class="font-label-md text-[10px] text-on-surface-variant">${c.correct} benar / ${c.attempts} percobaan</span>
@@ -427,6 +427,14 @@ function renderLog() {
           </div>
         </div>`;
     }).join("");
+    cards.querySelectorAll("[data-jump-case]").forEach(link => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        const id = link.dataset.jumpCase;
+        const cat = (CASE_META[id] && CASE_META[id].type === "Queue") ? "queue" : "stack";
+        switchChallengeTab(cat, { scrollTargetId: `section-${id}` });
+      });
+    });
   }
 
   const tbody = document.getElementById("log-recent-tbody");

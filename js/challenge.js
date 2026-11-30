@@ -37,6 +37,78 @@ export const ChallengeEngine = {
   }
 };
 
+const CASE_CATEGORY_MAP = {
+  "section-case1": "queue",
+  "section-case2": "stack",
+  "section-case3": "stack",
+  "section-case4": "queue"
+};
+
+let activeChallengeTab = "stack";
+
+export function switchChallengeTab(category, { scrollTargetId = null } = {}) {
+  const cat = category === "queue" ? "queue" : "stack";
+  activeChallengeTab = cat;
+
+  document.querySelectorAll("[data-case-category]").forEach(el => {
+    const match = el.dataset.caseCategory === cat;
+    el.classList.toggle("hidden", !match);
+  });
+
+  document.querySelectorAll(".challenge-tab-btn").forEach(btn => {
+    const isSel = btn.dataset.caseTab === cat;
+    btn.setAttribute("aria-selected", isSel ? "true" : "false");
+    btn.className = isSel
+      ? "challenge-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm font-bold bg-primary text-on-primary shadow-sm transition cursor-pointer"
+      : "challenge-tab-btn flex items-center gap-2 px-4 py-2.5 rounded-lg font-headline-md text-xs sm:text-sm font-semibold text-on-surface-variant hover:text-on-surface transition cursor-pointer";
+    const pill = btn.querySelector("span[id^='tab-count-']");
+    if (pill) {
+      pill.className = isSel
+        ? "font-label-md text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-white"
+        : "font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant";
+    }
+  });
+
+  const subtitle = document.getElementById("challenge-tab-subtitle");
+  if (subtitle) {
+    subtitle.textContent = cat === "stack"
+      ? "Menampilkan 2 kasus Bab 2 (Stack LIFO): Undo/Redo Editor Teks & Pemeriksaan Kurung Seimbang."
+      : "Menampilkan 2 kasus Bab 3 (Queue FIFO): Antrean Loket Kantin & Algoritma Loket Tiket Bioskop.";
+  }
+
+  if (scrollTargetId) {
+    const targetEl = document.getElementById(scrollTargetId);
+    if (targetEl) {
+      requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  }
+}
+
+function initChallengeTabs() {
+  document.querySelectorAll(".challenge-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchChallengeTab(btn.dataset.caseTab));
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const materiParam = params.get("materi");
+  const hash = (window.location.hash || "").replace(/^#/, "");
+
+  if (hash && CASE_CATEGORY_MAP[hash]) {
+    switchChallengeTab(CASE_CATEGORY_MAP[hash], { scrollTargetId: hash });
+  } else if (materiParam === "queue" || materiParam === "stack") {
+    switchChallengeTab(materiParam);
+  } else {
+    switchChallengeTab("stack");
+  }
+
+  window.addEventListener("hashchange", () => {
+    const h = (window.location.hash || "").replace(/^#/, "");
+    if (h && CASE_CATEGORY_MAP[h]) {
+      switchChallengeTab(CASE_CATEGORY_MAP[h], { scrollTargetId: h });
+    }
+  });
+}
+
 // Inisialisasi saat halaman selesai dimuat
 document.addEventListener("DOMContentLoaded", () => {
   loadSavedChallengeProgress();
@@ -44,6 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initCase2Interactivity();
   initModalListeners();
   initMiniSimulators();
+  initChallengeTabs();
   renderChallengeHeader();
   window.addEventListener("rl:progress", renderChallengeHeader);
 });
@@ -61,6 +134,15 @@ export function renderChallengeHeader() {
     const c = state.progress.challenges[id];
     if (c && c.solvedAt) updateCaseStatusBadge(id, true);
   });
+
+  const ch = state.progress.challenges || {};
+  const isSolved = id => Boolean(ch[id] && ch[id].solvedAt);
+  const stackDone = ["case2", "case3"].filter(isSolved).length;
+  const queueDone = ["case1", "case4"].filter(isSolved).length;
+  const stackCountEl = document.getElementById("tab-count-stack");
+  const queueCountEl = document.getElementById("tab-count-queue");
+  if (stackCountEl) stackCountEl.textContent = `${stackDone}/2 Tuntas`;
+  if (queueCountEl) queueCountEl.textContent = `${queueDone}/2 Tuntas`;
 }
 
 /**
@@ -349,6 +431,10 @@ export function showFeedbackModal({ status, title, message, hint, xpEarned, case
       actionBtn.className = "w-full py-2.5 px-4 rounded-xl bg-secondary text-on-secondary font-headline-md text-xs sm:text-sm font-bold shadow-md hover:bg-secondary/90 transition flex items-center justify-center gap-1.5 cursor-pointer";
       actionBtn.onclick = () => {
         closeFeedbackModal();
+        if (next && CASE_CATEGORY_MAP[next.target]) {
+          switchChallengeTab(CASE_CATEGORY_MAP[next.target], { scrollTargetId: next.target });
+          return;
+        }
         const nextTarget = next ? document.getElementById(next.target) : null;
         if (nextTarget) {
           nextTarget.scrollIntoView({ behavior: "smooth", block: "start" });

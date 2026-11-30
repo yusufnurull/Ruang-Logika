@@ -5,11 +5,195 @@
  * Pengembang: Yusuf Nurul Huda
  */
 
-import { computeState, markMateri, markCheck, BAB_LIST } from "./progress.js";
+import { computeState, markMateri, markCheck, BAB_LIST, POS_META } from "./progress.js";
 import { getProgress, escapeHtml } from "./store.js";
 import { formatDateTime } from "./ui.js";
 
 const TOC_SECTIONS = ["pengantar", "stack-konsep", "queue-konsep", "komparasi", "ringkasan", "pengayaan"];
+
+const SECTION_META = {
+  bab1: { anchor: "pengantar", badge: "BAB 01 • FONDASI", title: "1. Pengantar Struktur Data & Berpikir Komputasional", desc: "Memahami struktur data linear dan 4 pilar berpikir komputasional." },
+  bab2: { anchor: "stack-konsep", badge: "BAB 02 • STACK (LIFO)", title: "2. Konsep Stack (LIFO) & Operasi Pokok", desc: "Memahami prinsip Last-In First-Out, Push, Pop, Peek, dan penerapannya." },
+  bab3: { anchor: "queue-konsep", badge: "BAB 03 • QUEUE (FIFO)", title: "3. Konsep Queue (FIFO) & Antrean", desc: "Memahami prinsip First-In First-Out, Enqueue, Dequeue, Front & Rear." },
+  bab4: { anchor: "komparasi", badge: "BAB 04 • KOMPARASI", title: "4. Tabel Perbandingan Stack vs Queue", desc: "Perbandingan head-to-head karakteristik, akses, dan kasus penggunaan." },
+  bab5: { anchor: "ringkasan", badge: "BAB 05 • PRAKTIK", title: "5. Kesimpulan & Langkah Praktik", desc: "Ringkasan materi dan panduan praktik ke Laboratorium, Tantangan, dan Kuis." },
+  "materi-guru": { anchor: "materi-guru", badge: "DARI GURU", title: "Materi Tambahan dari Guru", desc: "Materi pengayaan dan catatan tambahan yang diterbitkan guru pengampu." },
+  pengayaan: { anchor: "pengayaan", badge: "PENGAYAAN • MODUL 04", title: "Pengayaan: Tree & Graph", desc: "Struktur data non-linear hierarki folder (Tree) dan rute terpendek (Graph)." }
+};
+
+const POS_TO_BAB = {
+  1: "bab1",
+  2: "bab2",
+  3: "bab2",
+  4: "bab2",
+  5: "bab3",
+  6: "bab3",
+  7: "bab4"
+};
+
+const ANCHOR_TO_BAB = {
+  pengantar: "bab1",
+  "bk-pilar": "bab1",
+  "stack-konsep": "bab2",
+  "stack-operasi": "bab2",
+  "stack-analogi": "bab2",
+  "queue-konsep": "bab3",
+  "queue-operasi": "bab3",
+  "queue-analogi": "bab3",
+  komparasi: "bab4",
+  ringkasan: "bab5",
+  "materi-guru": "materi-guru",
+  pengayaan: "pengayaan"
+};
+
+let activeSectionKey = "bab1";
+let activePosId = null;
+
+function orderedSections() {
+  const guruSec = document.getElementById("materi-guru");
+  const hasGuru = guruSec && guruSec.dataset.hasGuruMateri === "1";
+  return hasGuru
+    ? ["bab1", "bab2", "bab3", "bab4", "bab5", "materi-guru", "pengayaan"]
+    : ["bab1", "bab2", "bab3", "bab4", "bab5", "pengayaan"];
+}
+
+function resolveInitialContext() {
+  const params = new URLSearchParams(window.location.search);
+  const posParam = params.get("pos");
+  const babParam = params.get("bab");
+  const hash = (window.location.hash || "").replace(/^#/, "");
+
+  let posId = posParam && POS_TO_BAB[posParam] ? Number(posParam) : null;
+  let sectionKey = null;
+
+  if (babParam && SECTION_META[babParam]) {
+    sectionKey = babParam;
+  } else if (posId) {
+    sectionKey = POS_TO_BAB[posId];
+  } else if (hash && ANCHOR_TO_BAB[hash]) {
+    sectionKey = ANCHOR_TO_BAB[hash];
+  } else {
+    const state = computeState();
+    const active = state.active;
+    if (active && POS_TO_BAB[active.id]) {
+      posId = active.id;
+      sectionKey = POS_TO_BAB[active.id];
+    } else {
+      sectionKey = "bab1";
+    }
+  }
+
+  return { sectionKey, posId, scrollTargetId: hash || null };
+}
+
+function applyMateriFilter(sectionKey, { posId = null, scrollTargetId = null, updateUrl = false } = {}) {
+  if (!SECTION_META[sectionKey]) sectionKey = "bab1";
+  activeSectionKey = sectionKey;
+  activePosId = posId;
+
+  const sections = document.querySelectorAll("[data-bab-section]");
+  sections.forEach(sec => {
+    const key = sec.dataset.babSection;
+    const isTarget = key === sectionKey;
+    if (key === "materi-guru" && sec.dataset.hasGuruMateri !== "1") {
+      sec.classList.add("hidden");
+      sec.classList.remove("flex");
+      return;
+    }
+    sec.classList.toggle("hidden", !isTarget);
+    sec.classList.toggle("flex", isTarget);
+  });
+
+  // Update Context Banner
+  const meta = SECTION_META[sectionKey];
+  const badgeEl = document.getElementById("materi-context-badge");
+  const titleEl = document.getElementById("materi-context-title");
+  const descEl = document.getElementById("materi-context-desc");
+  if (badgeEl) {
+    badgeEl.textContent = posId && POS_META[posId]
+      ? `${POS_META[posId].badge.split("•")[0].trim()} • ${meta.badge.split("•")[0].trim()}`
+      : meta.badge;
+  }
+  if (titleEl) titleEl.textContent = meta.title;
+  if (descEl) {
+    descEl.textContent = posId && POS_META[posId]
+      ? `Fokus Pos 0${posId}: ${POS_META[posId].title} — ${meta.desc}`
+      : meta.desc;
+  }
+
+  // Highlight active TOC item
+  const root = tocRoot();
+  if (root) {
+    root.querySelectorAll("nav a[href^='#']").forEach(a => {
+      const target = a.getAttribute("href").replace(/^#/, "");
+      const mapsTo = ANCHOR_TO_BAB[target];
+      const isMainAnchor = SECTION_META[sectionKey] && SECTION_META[sectionKey].anchor === target;
+      const isActive = mapsTo === sectionKey && (isMainAnchor || target === scrollTargetId);
+      a.classList.toggle("bg-surface-container-high", isActive);
+      a.classList.toggle("text-secondary", isActive);
+      a.classList.toggle("font-bold", isActive);
+    });
+  }
+
+  // Update Prev / Next Pager
+  const order = orderedSections();
+  const idx = order.indexOf(sectionKey);
+  const prevBtn = document.getElementById("btn-materi-prev");
+  const nextBtn = document.getElementById("btn-materi-next");
+  const prevLabel = document.getElementById("materi-prev-label");
+  const nextLabel = document.getElementById("materi-next-label");
+  if (prevBtn) {
+    const hasPrev = idx > 0;
+    prevBtn.disabled = !hasPrev;
+    prevBtn.classList.toggle("opacity-40", !hasPrev);
+    prevBtn.classList.toggle("cursor-not-allowed", !hasPrev);
+    if (prevLabel) prevLabel.textContent = hasPrev ? `Sebelumnya: ${SECTION_META[order[idx - 1]].title.split(" ")[0]} ${SECTION_META[order[idx - 1]].badge.split("•")[0].trim()}` : "Awal Modul";
+    prevBtn.onclick = () => { if (hasPrev) applyMateriFilter(order[idx - 1], { updateUrl: true }); };
+  }
+  if (nextBtn) {
+    const hasNext = idx >= 0 && idx < order.length - 1;
+    nextBtn.disabled = !hasNext;
+    nextBtn.classList.toggle("opacity-40", !hasNext);
+    nextBtn.classList.toggle("cursor-not-allowed", !hasNext);
+    if (nextLabel) nextLabel.textContent = hasNext ? `Lanjut: ${SECTION_META[order[idx + 1]].badge.split("•")[0].trim()}` : "Akhir Modul";
+    nextBtn.onclick = () => { if (hasNext) applyMateriFilter(order[idx + 1], { updateUrl: true }); };
+  }
+
+  if (updateUrl && history.replaceState) {
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.set("bab", sectionKey);
+    if (posId) nextUrl.searchParams.set("pos", String(posId));
+    else nextUrl.searchParams.delete("pos");
+    nextUrl.hash = scrollTargetId ? `#${scrollTargetId}` : `#${meta.anchor}`;
+    history.replaceState(null, "", nextUrl.toString());
+  }
+
+  if (scrollTargetId) {
+    const el = document.getElementById(scrollTargetId);
+    if (el) {
+      requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+function initTocFilterNavigation() {
+  const root = tocRoot();
+  if (!root) return;
+  root.querySelectorAll("nav a[href^='#']").forEach(a => {
+    a.addEventListener("click", (e) => {
+      const target = a.getAttribute("href").replace(/^#/, "");
+      const sectionKey = ANCHOR_TO_BAB[target];
+      if (!sectionKey) return;
+      e.preventDefault();
+      applyMateriFilter(sectionKey, {
+        scrollTargetId: target !== SECTION_META[sectionKey].anchor ? target : null,
+        updateUrl: true
+      });
+    });
+  });
+}
 
 // ==========================================================================
 // 1. TANDAI BAB SELESAI DIBACA
@@ -399,5 +583,14 @@ initBabButtons();
 initChecks();
 initGraph();
 renderAll();
-initScrollSpy();
+initTocFilterNavigation();
+const initialContext = resolveInitialContext();
+applyMateriFilter(initialContext.sectionKey, initialContext);
+window.addEventListener("rl:materi-guru-ready", () => {
+  applyMateriFilter(activeSectionKey, { posId: activePosId });
+});
+window.addEventListener("hashchange", () => {
+  const ctx = resolveInitialContext();
+  applyMateriFilter(ctx.sectionKey, ctx);
+});
 window.addEventListener("rl:progress", renderAll);

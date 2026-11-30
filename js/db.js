@@ -19,7 +19,7 @@ import {
   createUserCloud, sendResetEmail, loadAccessCodes, saveAccessCodes
 } from "./cloud.js";
 import { initTeacherMateriManager } from "./materi-guru.js";
-import { computeState, summarizeQuiz } from "./progress.js";
+import { computeState, summarizeQuiz, QUIZ_SETS, CORE_QUIZ_IDS } from "./progress.js";
 import { protectPage } from "./auth.js";
 import { showAppToast } from "./main.js";
 import { openModal, downloadFile, pickJsonFile, toCsv, formatDateTime } from "./ui.js";
@@ -428,6 +428,7 @@ export async function initTeacherDashboard() {
   const importBtn = document.getElementById("btn-import-report");
   if (importBtn) importBtn.addEventListener("click", importReportFlow);
 
+  initTeacherStatCards();
   initTeacherMateriManager(showAppToast);
   await loadTeacherData();
 }
@@ -486,6 +487,260 @@ function renderTeacherStats() {
   set("stat-total-students", `${studentCount} Siswa`);
   set("stat-pass-rate", best.length ? `${Math.round((passed / best.length) * 100)}%` : "0%");
   set("stat-remediation-count", `${remedial} Siswa`);
+}
+
+function initTeacherStatCards() {
+  const avgCard = document.getElementById("card-class-avg");
+  const passCard = document.getElementById("card-pass-rate");
+  const remCard = document.getElementById("card-remediation-count");
+  if (avgCard) avgCard.addEventListener("click", showClassAvgModal);
+  if (passCard) passCard.addEventListener("click", showPassRateModal);
+  if (remCard) remCard.addEventListener("click", showRemediationDetailModal);
+}
+
+function showClassAvgModal() {
+  const entries = Object.values(bestScoresByStudent());
+  if (!entries.length) {
+    openModal({
+      title: "Distribusi Nilai Kelas",
+      icon: "bar_chart",
+      message: "Belum ada siswa yang memiliki skor Uji Kompetensi untuk divisualisasikan.",
+      confirmText: "Tutup",
+      cancelText: null
+    });
+    return;
+  }
+
+  const scores = entries.map(e => e.score);
+  const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+  const maxScore = Math.max(...scores);
+  const minScore = Math.min(...scores);
+
+  const bands = [
+    { label: "90 – 100 (Sangat Baik)", min: 90, max: 100, barCls: "bg-secondary", badgeCls: "bg-secondary-container text-on-secondary-container" },
+    { label: "75 – 89 (Tuntas / Baik)", min: 75, max: 89, barCls: "bg-emerald-500", badgeCls: "bg-emerald-100 text-emerald-800" },
+    { label: "60 – 74 (Hampir Tuntas)", min: 60, max: 74, barCls: "bg-amber-500", badgeCls: "bg-amber-100 text-amber-900" },
+    { label: "< 60 (Perlu Bimbingan)", min: 0, max: 59, barCls: "bg-rose-500", badgeCls: "bg-rose-100 text-rose-800" }
+  ];
+
+  const bandRows = bands.map(b => {
+    const count = scores.filter(s => s >= b.min && s <= b.max).length;
+    const pct = Math.round((count / scores.length) * 100);
+    return `
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-primary">${escapeHtml(b.label)}</span>
+          <span class="font-code-block text-[11px] px-2 py-0.5 rounded-full font-bold ${b.badgeCls}">${count} siswa (${pct}%)</span>
+        </div>
+        <div class="w-full h-3 bg-surface-container rounded-full overflow-hidden">
+          <div class="h-full ${b.barCls} rounded-full transition-all duration-500" style="width: ${pct}%;"></div>
+        </div>
+      </div>`;
+  }).join("");
+
+  // Rata-rata per sub-materi uji kompetensi inti
+  const coreSets = QUIZ_SETS.filter(q => q.core);
+  const perSubMateriBars = coreSets.map(q => {
+    const subScores = entries.map(e => e.summary.perTest[q.id]?.best).filter(v => v !== null && v !== undefined);
+    const subAvg = subScores.length ? Math.round(subScores.reduce((a, b) => a + b, 0) / subScores.length) : 0;
+    const passedKkm = subAvg >= KKM;
+    return `
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center justify-between text-[11px] gap-2">
+          <span class="font-medium text-on-surface truncate">Uji ${q.no}: ${escapeHtml(q.title)}</span>
+          <span class="font-code-block font-bold shrink-0 ${subScores.length ? (passedKkm ? "text-secondary" : "text-rose-600") : "text-slate-400"}">${subScores.length ? `${subAvg}/100` : "-"}</span>
+        </div>
+        <div class="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+          <div class="h-full ${passedKkm ? "bg-secondary" : "bg-rose-500"} rounded-full" style="width: ${subAvg}%;"></div>
+        </div>
+      </div>`;
+  }).join("");
+
+  const bodyHtml = `
+    <div class="flex flex-col gap-4 text-xs">
+      <div class="grid grid-cols-3 gap-2.5 text-center">
+        <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30">
+          <span class="font-label-md text-[10px] text-on-surface-variant block">Rata-Rata</span>
+          <span class="font-code-block text-xl font-extrabold text-primary">${avg}</span>
+        </div>
+        <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30">
+          <span class="font-label-md text-[10px] text-on-surface-variant block">Tertinggi</span>
+          <span class="font-code-block text-xl font-extrabold text-secondary">${maxScore}</span>
+        </div>
+        <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30">
+          <span class="font-label-md text-[10px] text-on-surface-variant block">Terendah</span>
+          <span class="font-code-block text-xl font-extrabold text-rose-600">${minScore}</span>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-3">
+        <span class="font-headline-md text-xs font-bold text-primary uppercase tracking-wider">Diagram Distribusi Rentang Nilai (${scores.length} Siswa)</span>
+        ${bandRows}
+      </div>
+
+      <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 flex flex-col gap-2.5">
+        <span class="font-headline-md text-xs font-bold text-primary uppercase tracking-wider">Capaian Rata-Rata per Sub-Materi (KKM ${KKM})</span>
+        ${perSubMateriBars}
+      </div>
+    </div>`;
+
+  openModal({
+    title: "Visualisasi Distribusi Nilai Kelas",
+    icon: "bar_chart",
+    bodyHtml,
+    confirmText: "Tutup",
+    cancelText: null,
+    wide: true
+  });
+}
+
+function showPassRateModal() {
+  const bestMap = bestScoresByStudent();
+  const entries = Object.values(bestMap);
+  const tuntas = entries.filter(e => e.passed).sort((a, b) => b.score - a.score);
+  const belumTuntas = entries.filter(e => !e.passed).sort((a, b) => a.score - b.score);
+
+  // Siswa terdaftar yang belum mengerjakan uji kompetensi sama sekali
+  const assessedUids = new Set(entries.map(e => e.record.userId));
+  const belumUji = teacherView.users.filter(u => !assessedUids.has(u.uid));
+
+  const renderRow = (item, isPass) => `
+    <div class="p-2.5 rounded-xl bg-surface-container-lowest border ${isPass ? "border-secondary/30" : "border-rose-200"} flex items-center justify-between gap-2">
+      <div class="flex flex-col min-w-0">
+        <span class="font-headline-md text-xs font-bold text-primary truncate">${escapeHtml(item.record.namaLengkap || "Siswa")}</span>
+        <span class="font-label-md text-[10px] text-on-surface-variant">${escapeHtml(item.record.kelas || "-")} • ${item.summary.corePassed}/${item.summary.coreTotal} Uji Inti</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="font-code-block text-xs font-bold ${isPass ? "text-secondary" : "text-rose-600"}">${item.score}/100</span>
+        <span class="font-label-md text-[10px] px-2 py-0.5 rounded-full font-bold ${isPass ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${isPass ? "Tuntas" : "Belum Tuntas"}</span>
+      </div>
+    </div>`;
+
+  const bodyHtml = `
+    <div class="flex flex-col gap-4 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-label-md text-[11px] font-bold">✓ Tuntas: ${tuntas.length} Siswa</span>
+        <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-label-md text-[11px] font-bold">! Belum Tuntas: ${belumTuntas.length} Siswa</span>
+        ${belumUji.length ? `<span class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-md text-[11px] font-bold">Belum Mengikuti Uji: ${belumUji.length}</span>` : ""}
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 flex flex-col gap-2">
+          <span class="font-headline-md text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-base text-emerald-700">verified</span>
+            <span>Siswa Tuntas (4/4 Uji Inti ≥ ${KKM})</span>
+          </span>
+          <div class="flex flex-col gap-2 max-h-64 overflow-y-auto">
+            ${tuntas.length ? tuntas.map(it => renderRow(it, true)).join("") : `<span class="text-on-surface-variant text-[11px]">Belum ada siswa yang menuntaskan seluruh uji inti.</span>`}
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-rose-50/60 border border-rose-200 flex flex-col gap-2">
+          <span class="font-headline-md text-xs font-bold text-rose-900 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-base text-rose-600">pending_actions</span>
+            <span>Siswa Belum Tuntas</span>
+          </span>
+          <div class="flex flex-col gap-2 max-h-64 overflow-y-auto">
+            ${belumTuntas.length ? belumTuntas.map(it => renderRow(it, false)).join("") : `<span class="text-emerald-700 font-semibold text-[11px]">Semua siswa yang dinilai sudah tuntas!</span>`}
+            ${belumUji.map(u => `
+              <div class="p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-between gap-2">
+                <div class="flex flex-col min-w-0">
+                  <span class="font-headline-md text-xs font-bold text-primary truncate">${escapeHtml(u.namaLengkap)}</span>
+                  <span class="font-label-md text-[10px] text-on-surface-variant">${escapeHtml(u.kelas || "-")} • 0/4 Uji Inti</span>
+                </div>
+                <span class="font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold shrink-0">Belum Uji</span>
+              </div>`).join("")}
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  openModal({
+    title: "Daftar Ketuntasan Siswa (Tuntas vs Belum Tuntas)",
+    icon: "task_alt",
+    bodyHtml,
+    confirmText: "Tutup",
+    cancelText: null,
+    wide: true
+  });
+}
+
+function showRemediationDetailModal() {
+  const entries = Object.values(bestScoresByStudent()).filter(b => !b.passed);
+  if (!entries.length) {
+    openModal({
+      title: "Detail Siswa Perlu Remedial",
+      icon: "verified",
+      message: teacherView.records.length
+        ? "Seluruh siswa yang sudah mengikuti evaluasi telah tuntas mencapai KKM 75 pada semua sub-materi inti!"
+        : "Belum ada data hasil evaluasi siswa.",
+      confirmText: "Tutup",
+      cancelText: null
+    });
+    return;
+  }
+
+  const cardsHtml = entries.map(entry => {
+    const rec = entry.record;
+    const sum = entry.summary;
+    const coreTests = CORE_QUIZ_IDS.map(id => sum.perTest[id]);
+    const failedTests = coreTests.filter(t => t.attempts > 0 && !t.passed);
+    const missingTests = coreTests.filter(t => t.attempts === 0);
+
+    return `
+      <div class="p-4 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-col gap-2.5">
+        <div class="flex items-start justify-between gap-2 flex-wrap">
+          <div>
+            <div class="font-headline-md text-sm font-bold text-primary">${escapeHtml(rec.namaLengkap || "Siswa")}</div>
+            <div class="font-label-md text-[10px] text-on-surface-variant">${escapeHtml(rec.kelas || "-")} • Nilai Akhir: <strong class="text-rose-700">${entry.score}/100</strong> • Tuntas: ${sum.corePassed}/${sum.coreTotal} Sub-Materi</div>
+          </div>
+          <button type="button" data-modal-remedial="${escapeHtml(rec.userId)}" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-headline-md text-[11px] font-bold transition cursor-pointer shrink-0">
+            Kirim Pesan Remedial
+          </button>
+        </div>
+
+        ${failedTests.length ? `
+          <div class="flex flex-col gap-1">
+            <span class="font-label-md text-[10px] font-bold uppercase text-rose-800">Sub-Materi Gagal Dicapai (Skor &lt; ${KKM}):</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${failedTests.map(t => `<span class="font-label-md text-[11px] px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 font-semibold">Uji ${t.no}: ${escapeHtml(t.title)} (Skor: ${t.best})</span>`).join("")}
+            </div>
+          </div>` : ""}
+
+        ${missingTests.length ? `
+          <div class="flex flex-col gap-1">
+            <span class="font-label-md text-[10px] font-bold uppercase text-amber-800">Sub-Materi Belum Dikerjakan:</span>
+            <div class="flex flex-wrap gap-1.5">
+              ${missingTests.map(t => `<span class="font-label-md text-[11px] px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 font-semibold">Uji ${t.no}: ${escapeHtml(t.title)}</span>`).join("")}
+            </div>
+          </div>` : ""}
+      </div>`;
+  }).join("");
+
+  const bodyHtml = `<div class="flex flex-col gap-3 text-xs max-h-[60vh] overflow-y-auto pr-1">${cardsHtml}</div>`;
+
+  // Pasang handler tombol Kirim Pesan Remedial setelah modal terpasang di DOM
+  const modalPromise = openModal({
+    title: `Detail Siswa Belum Tuntas & Sub-Materi Remedial (${entries.length} Siswa)`,
+    icon: "warning",
+    bodyHtml,
+    confirmText: "Tutup",
+    cancelText: null,
+    wide: true
+  });
+
+  requestAnimationFrame(() => {
+    document.querySelectorAll("[data-modal-remedial]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const uid = btn.dataset.modalRemedial;
+        const overlay = btn.closest("[role='dialog']");
+        if (overlay) overlay.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+        setTimeout(() => sendRemedial(uid), 50);
+      });
+    });
+  });
+
+  return modalPromise;
 }
 
 function filteredRecords() {
@@ -613,6 +868,7 @@ const LKPD_QUESTIONS = {
   q1: "Apa yang terjadi saat PUSH elemen ke-6 pada stack penuh, dan mengapa?",
   q2: "Setelah PUSH beberapa data lalu POP sekali, data mana yang keluar? (LIFO)",
   q3: "Setelah ENQUEUE beberapa data lalu DEQUEUE sekali, data mana yang keluar dan di mana FRONT? (FIFO)",
+  q5: "Peran penunjuk FRONT dan REAR pada Queue serta perbedaannya dibanding 1 pintu akses pada Stack.",
   q4: "Perbedaan pintu masuk/keluar Stack dan Queue beserta contoh penerapannya."
 };
 

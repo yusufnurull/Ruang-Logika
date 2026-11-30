@@ -44,7 +44,7 @@ export const POS_META = {
       "Mengenali pola dan mengabaikan detail yang tidak penting (abstraksi).",
       "Menerjemahkan bahasa manusia ke pseudocode baku."
     ],
-    time: "⏱ 15 Menit", link: "materi.html#pengantar", linkText: "Buka Materi Bab 01", icon: "psychology"
+    time: "⏱ 15 Menit", link: "materi.html?pos=1&bab=bab1", linkText: "Buka Materi Bab 01", materiLink: "materi.html?pos=1&bab=bab1", materiLabel: "Baca Materi Bab 01", icon: "psychology"
   },
   2: {
     badge: "POS 02 • KONSEPTUAL", code: "MODUL-STK-02", category: "stack", lencana: "Penjaga Tumpukan",
@@ -56,7 +56,7 @@ export const POS_META = {
       "Mengenali fungsi pointer TOP dalam alokasi memori.",
       "Menyebutkan penerapan Stack: Undo, tombol Back, dan Call Stack."
     ],
-    time: "⏱ 20 Menit", link: "materi.html#stack-konsep", linkText: "Buka Modul Stack", icon: "layers"
+    time: "⏱ 20 Menit", link: "materi.html?pos=2&bab=bab2", linkText: "Buka Modul Stack", materiLink: "materi.html?pos=2&bab=bab2", materiLabel: "Baca Materi Bab 02 (Stack)", icon: "layers"
   },
   3: {
     badge: "POS 03 • LABORATORIUM VIRTUAL", code: "MODUL-STK-03", category: "stack", lencana: "Laboran Stack",
@@ -68,7 +68,7 @@ export const POS_META = {
       "Mendeteksi kondisi Overfill (Stack Overflow) dan Kosong (Underflow).",
       "Menghubungkan operasi tumpukan dengan eksekusi call-stack program."
     ],
-    time: "⏱ 25 Menit", link: "laboratorium.html", linkText: "Lanjutkan ke Lab Stack", icon: "science"
+    time: "⏱ 25 Menit", link: "laboratorium.html?submateri=stack", linkText: "Lanjutkan ke Lab Stack", materiLink: "materi.html?pos=3&bab=bab2", materiLabel: "Baca Materi Terkait (Bab 02: Stack)", icon: "science"
   },
   4: {
     badge: "POS 04 • STUDI KASUS NYATA", code: "STUDI-KAS-01", category: "stack", lencana: "Ahli Undo",
@@ -80,7 +80,7 @@ export const POS_META = {
       "Menjelaskan alasan aksi terakhir dibatalkan lebih dulu (LIFO).",
       "Menyusun mekanisme Push saat mengetik dan Pop saat Undo."
     ],
-    time: "⏱ 30 Menit", link: "tantangan.html#section-case2", linkText: "Buka Studi Kasus Undo/Redo", icon: "assignment"
+    time: "⏱ 30 Menit", link: "tantangan.html?materi=stack#section-case2", linkText: "Buka Studi Kasus Undo/Redo", materiLink: "materi.html?pos=4&bab=bab2", materiLabel: "Baca Materi Terkait (Bab 02: Stack)", icon: "assignment"
   },
   5: {
     badge: "POS 05 • KONSEP LANJUTAN", code: "MODUL-QUE-05", category: "queue", lencana: "Pengatur Antrean",
@@ -92,7 +92,7 @@ export const POS_META = {
       "Mengetahui peran pointer Front dan Rear pada array linier.",
       "Membandingkan Queue dengan Stack berdasarkan ujung aksesnya."
     ],
-    time: "⏱ 20 Menit", link: "materi.html#queue-konsep", linkText: "Pelajari Modul Queue", icon: "queue"
+    time: "⏱ 20 Menit", link: "materi.html?pos=5&bab=bab3", linkText: "Pelajari Modul Queue", materiLink: "materi.html?pos=5&bab=bab3", materiLabel: "Baca Materi Bab 03 (Queue)", icon: "queue"
   },
   6: {
     badge: "POS 06 • SIMULASI TERAPAN", code: "SIMULASI-QUE-06", category: "queue", lencana: "Manajer Loket",
@@ -104,7 +104,7 @@ export const POS_META = {
       "Mengenali kondisi antrean penuh (Overflow) dan kosong (Underflow).",
       "Menyusun langkah algoritma pelayanan antrean secara runtut."
     ],
-    time: "⏱ 30 Menit", link: "laboratorium.html?mode=queue", linkText: "Buka Simulator Queue", icon: "confirmation_number"
+    time: "⏱ 30 Menit", link: "laboratorium.html?mode=queue&submateri=queue", linkText: "Buka Simulator Queue", materiLink: "materi.html?pos=6&bab=bab3", materiLabel: "Baca Materi Terkait (Bab 03: Queue)", icon: "confirmation_number"
   },
   7: {
     badge: "POS PUNCAK • EVALUASI CAPAIAN", code: "EVAL-SEM-07", category: "evaluasi", lencana: "Master Struktur Data",
@@ -116,7 +116,7 @@ export const POS_META = {
       "Menganalisis kondisi Overflow dan Underflow.",
       "Memilih struktur data yang tepat untuk kasus nyata."
     ],
-    time: "⏱ 4 × 8 Menit", link: "kuis.html", linkText: "Buka Uji Kompetensi", icon: "flag"
+    time: "⏱ 4 × 8 Menit", link: "kuis.html", linkText: "Buka Uji Kompetensi", materiLink: "materi.html?pos=7&bab=bab4", materiLabel: "Tinjau Materi Perbandingan (Bab 04)", icon: "flag"
   }
 };
 
