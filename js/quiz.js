@@ -5,10 +5,10 @@
  * Warna Utama: #17324D, #22A699, #F4B942, #F5F7FA
  */
 
-import { saveQuizScoreToFirestore, getCurrentUser } from "./db.js";
-import { GUEST_UID, KKM } from "./store.js";
-import { recordQuizXp } from "./progress.js";
-import { isConfigured } from "./firebase-config.js";
+import { saveQuizScoreToFirestore } from "./db.js";
+import { KKM } from "./store.js";
+import { recordQuizXp, QUIZ_SETS, quizStats, computeState } from "./progress.js";
+import { QUIZ_BANK } from "./quiz-bank.js";
 
 // Jawaban sementara disimpan di sessionStorage agar tidak hilang saat halaman dimuat ulang
 const SESSION_KEY = "rl_quiz_session_v1";
@@ -19,7 +19,9 @@ function persistQuizSession() {
       sessionStorage.removeItem(SESSION_KEY);
       return;
     }
+    if (!quizState.quizId) return;
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      quizId: quizState.quizId,
       answers: quizState.userAnswers,
       currentIndex: quizState.currentIndex,
       timeSpentSeconds: quizState.timeSpentSeconds,
@@ -28,12 +30,21 @@ function persistQuizSession() {
   } catch (e) { /* abaikan */ }
 }
 
+function readSavedSession() {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+    return data && data.quizId && QUIZ_BANK[data.quizId] ? data : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function restoreQuizSession() {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return false;
     const data = JSON.parse(raw);
-    if (!data || data.total !== quizState.questions.length) return false;
+    if (!data || data.quizId !== quizState.quizId || data.total !== quizState.questions.length) return false;
     quizState.userAnswers = data.answers || {};
     quizState.currentIndex = Math.min(Number(data.currentIndex) || 0, quizState.questions.length - 1);
     quizState.timeSpentSeconds = Number(data.timeSpentSeconds) || 0;
@@ -55,127 +66,14 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-// ============================================================================
-// BANK SOAL BERPIKIR KOMPUTASIONAL: STACK (LIFO) & QUEUE (FIFO) — OPSI A SAMPAI E
-// ============================================================================
-export const QUIZ_QUESTIONS = [
-  {
-    id: 1,
-    topic: "Karakteristik Mekanis Stack (LIFO)",
-    question: "Struktur data Stack menerapkan prinsip Last-In, First-Out (LIFO). Manakah skenario di bawah ini yang paling akurat merepresentasikan penerapan prinsip Stack dalam pemecahan masalah komputasi?",
-    options: [
-      "Pelayanan tiket pada loket bioskop dengan sistem nomor antrean pertama datang pertama dilayani",
-      "Penyimpanan riwayat perintah (Undo Stack) pada teks editor untuk membatalkan aksi pengetikan terakhir",
-      "Penjadwalan cetak dokumen oleh server printer lokal secara berurutan sesuai waktu pengiriman",
-      "Transmisi paket data video streaming melalui protokol UDP yang diurutkan oleh receiver buffer",
-      "Penyimpanan kontak telepon pada buku alamat yang diurutkan menurut abjad nama depan"
-    ],
-    correctAnswer: 1,
-    explanation: "Fitur Undo pada teks editor menerapkan prinsip Stack (LIFO). Setiap aksi pengetikan yang baru saja dilakukan akan di-PUSH ke puncak tumpukan (TOP). Saat pengguna menekan Ctrl+Z (Undo), aksi paling akhir di posisi TOP langsung di-POP untuk dibatalkan terlebih dahulu."
-  },
-  {
-    id: 2,
-    topic: "Penelusuran Operasi Stack (Tracing Algorithm)",
-    question: "Diberikan sebuah Stack S yang awalnya kosong. Dijalankan serangkaian operasi berikut: PUSH(15), PUSH(24), POP(), PUSH(38), PUSH(42), POP(), PUSH(19). Berapakah nilai elemen pada posisi TOP (puncak) dan berapakah total elemen yang tersisa di dalam Stack saat ini?",
-    options: [
-      "Nilai TOP = 42 dan sisa elemen = 4",
-      "Nilai TOP = 38 dan sisa elemen = 2",
-      "Nilai TOP = 19 dan sisa elemen = 3",
-      "Nilai TOP = 15 dan sisa elemen = 1",
-      "Nilai TOP = 24 dan sisa elemen = 3"
-    ],
-    correctAnswer: 2,
-    explanation: "Penelusuran langkah per langkah:\n1. PUSH(15) → [15]\n2. PUSH(24) → [15, 24]\n3. POP() → 24 keluar, sisa [15]\n4. PUSH(38) → [15, 38]\n5. PUSH(42) → [15, 38, 42]\n6. POP() → 42 keluar, sisa [15, 38]\n7. PUSH(19) → [15, 38, 19].\nMaka nilai TOP = 19 dan jumlah elemen = 3 ([15, 38, 19])."
-  },
-  {
-    id: 3,
-    topic: "Karakteristik Mekanis Queue (FIFO)",
-    question: "Pada struktur data Queue murni (antrean FIFO), dimanakah operasi penambahan elemen baru (Enqueue) dan pengambilan elemen selesai (Dequeue) harus dilakukan agar asas keterurutan tetap terjaga?",
-    options: [
-      "Enqueue di FRONT (ujung depan) dan Dequeue di REAR (ujung belakang)",
-      "Enqueue di TOP (puncak) dan Dequeue di BOTTOM (dasar)",
-      "Enqueue di REAR (ujung belakang) dan Dequeue di FRONT (ujung depan)",
-      "Enqueue dan Dequeue keduanya dilakukan secara bebas di sembarang indeks array",
-      "Enqueue di posisi tengah (MIDDLE) dan Dequeue di posisi awal (HEAD)"
-    ],
-    correctAnswer: 2,
-    explanation: "Queue memiliki dua titik kendali pointer: elemen baru masuk mengantre melalui ujung belakang (REAR via operasi Enqueue), sedangkan elemen yang paling lama berada di depan dilayani dan dikeluarkan melalui ujung depan (FRONT via operasi Dequeue)."
-  },
-  {
-    id: 4,
-    topic: "Penelusuran Operasi Queue (FIFO Simulation)",
-    question: "Sebuah antrean Queue Q awalnya kosong. Dijalankan operasi: ENQUEUE('A'), ENQUEUE('B'), DEQUEUE(), ENQUEUE('C'), ENQUEUE('D'), DEQUEUE(), ENQUEUE('E'). Elemen manakah yang saat ini berada di posisi FRONT (terdepan) siap dilayani berikutnya?",
-    options: [
-      "Elemen 'A'",
-      "Elemen 'B'",
-      "Elemen 'C'",
-      "Elemen 'D'",
-      "Elemen 'E'"
-    ],
-    correctAnswer: 2,
-    explanation: "Penelusuran antrean FIFO:\n1. ENQUEUE('A') → [A]\n2. ENQUEUE('B') → [A, B]\n3. DEQUEUE() → 'A' keluar (dilayani), tersisa [B]\n4. ENQUEUE('C') → [B, C]\n5. ENQUEUE('D') → [B, C, D]\n6. DEQUEUE() → 'B' keluar (dilayani), tersisa [C, D]\n7. ENQUEUE('E') → [C, D, E].\nElemen di posisi FRONT (paling depan) saat ini adalah 'C'."
-  },
-  {
-    id: 5,
-    topic: "Analisis Batasan Memori (Overflow & Underflow)",
-    question: "Kondisi di mana sistem program berusaha menyisipkan data baru ke dalam Stack yang kapasitas memorinya telah mencapai batas maksimal, serta kondisi saat mencoba mengambil data dari Stack yang kosong berturut-turut dinamakan...",
-    options: [
-      "Deadlock dan Memory Leak",
-      "Stack Overflow dan Stack Underflow",
-      "Segmentation Fault dan Infinite Loop",
-      "Out of Bounds Exception dan Null Pointer Exception",
-      "Buffer Starvation dan Thrashing System"
-    ],
-    correctAnswer: 1,
-    explanation: "Stack Overflow adalah kondisi kegagalan sistem ketika program mencoba melakukan PUSH ke dalam wadah memori yang sudah penuh. Sebaliknya, Stack Underflow terjadi saat operasi POP dijalankan pada tumpukan yang sama sekali tidak memiliki elemen (kosong)."
-  },
-  {
-    id: 6,
-    topic: "Aplikasi Algoritma: Parsing Ekspresi Matematika",
-    question: "Kompilator bahasa pemrograman memanfaatkan Stack untuk memvalidasi keseimbangan tanda kurung (Balanced Parentheses) seperti pada ekspresi '{ [ ( a + b ) * c ] }'. Mengapa Stack sangat tepat untuk fungsi ini?",
-    options: [
-      "Karena tanda kurung yang dibuka paling terakhir harus ditutup paling pertama sesuai prinsip LIFO",
-      "Karena tanda kurung pertama yang dibuka harus ditutup pertama kali sesuai prinsip FIFO",
-      "Karena Stack dapat menghitung nilai numerik secara langsung tanpa membaca simbol tanda kurung",
-      "Karena Stack mengabaikan seluruh urutan operator dan operand secara otomatis",
-      "Karena kapasitas Stack tidak terbatas sehingga tidak memerlukan alokasi memori"
-    ],
-    correctAnswer: 0,
-    explanation: "Setiap kurung buka ('(', '[', '{') di-PUSH ke Stack. Ketika ditemukan kurung tutup, kurung buka paling mutakhir yang berada di posisi TOP di-POP dan dicocokkan jenisnya. Hal ini sesuai dengan hierarki pembungkusan LIFO (yang terakhir dibuka harus pertama ditutup)."
-  },
-  {
-    id: 7,
-    topic: "Aplikasi Nyata Queue: Sistem Operasi & Jaringan",
-    question: "Fitur antrean cetak dokumen (Printer Spooling) dan penanganan permintaan panggilan (Call Center Queue) dirancang menggunakan Queue karena pertimbangan etika komputasi yaitu...",
-    options: [
-      "Memberikan prioritas eksklusif bagi dokumen berukuran paling kecil untuk dicetak terlebih dahulu",
-      "Menjamin prinsip FCFS (First-Come, First-Served) sehingga tidak ada proses yang mengalami kelaparan (starvation) secara tidak adil",
-      "Mengacak urutan dokumen agar beban pemrosesan prosesor terdistribusi secara seimbang",
-      "Menyimpan hanya satu berkas dalam memori penyimpanan sementara untuk menghemat biaya RAM",
-      "Menghapus dokumen secara otomatis jika waktu cetak melampaui 10 detik"
-    ],
-    correctAnswer: 1,
-    explanation: "Struktur data Queue menjamin prinsip keadilan sistemik First-Come First-Served (FCFS). Permintaan komputasi yang tiba lebih awal wajib dieksekusi lebih dahulu sehingga tidak ada tugas pengguna yang tertahan tanpa batas (starvation) oleh permintaan yang baru tiba."
-  },
-  {
-    id: 8,
-    topic: "Komparasi Kritis: Stack vs Queue",
-    question: "Perhatikan pernyataan-pernyataan berikut:\n(1) Stack menggunakan satu ujung akses tunggal (TOP) untuk penyisipan dan penghapusan.\n(2) Queue menggunakan dua ujung akses terpisah (FRONT untuk keluar, REAR untuk masuk).\n(3) Stack cocok untuk membalik urutan string (Reverse Algorithm).\n(4) Queue cocok untuk simulasi antrean tiket tol.\nPernyataan yang BENAR mengenai perbedaan Stack dan Queue adalah...",
-    options: [
-      "Hanya (1) dan (3)",
-      "Hanya (2) dan (4)",
-      "Hanya (1), (2), dan (3)",
-      "Hanya (2), (3), dan (4)",
-      "(1), (2), (3), dan (4) semuanya benar"
-    ],
-    correctAnswer: 4,
-    explanation: "Semua pernyataan bernilai BENAR. Stack hanya memanipulasi satu titik ujung (TOP) sehingga membalik urutan data (LIFO), sedangkan Queue memanipulasi dua titik ujung (FRONT dan REAR) sehingga menjaga urutan kedatangan secara konsisten (FIFO)."
-  }
-];
+// Bank soal per materi ada di js/quiz-bank.js (5 soal per uji kompetensi)
+export const QUIZ_QUESTIONS = QUIZ_BANK;
 
 // State Global Kuis dengan Fallback Bank Soal
 export const quizState = {
-  questions: (Array.isArray(QUIZ_QUESTIONS) && QUIZ_QUESTIONS.length > 0) ? QUIZ_QUESTIONS : [],
+  quizId: null,
+  set: null,
+  questions: [],
   currentIndex: 0,
   userAnswers: {}, // index soal (0..7) -> index opsi (0..4 untuk A..E)
   timeSpentSeconds: 0,
@@ -200,65 +98,173 @@ if (document.readyState === "loading") {
  * Render soal ke DOM secara instan dan sinkron
  */
 export function initQuizEngine() {
-  const quizActivePanel = document.getElementById("quiz-active-panel");
-  if (!quizActivePanel) return;
+  if (!document.getElementById("quiz-active-panel")) return;
+  setupNavigationButtons();
+  const restartBtn = document.getElementById("btn-restart-quiz");
+  if (restartBtn) restartBtn.onclick = () => restartQuiz();
+  const chooseBtn = document.getElementById("btn-quiz-choose");
+  if (chooseBtn) chooseBtn.onclick = () => showSelectScreen();
+  const backBtn = document.getElementById("btn-quiz-back");
+  if (backBtn) backBtn.onclick = () => {
+    const answered = Object.keys(quizState.userAnswers).length;
+    if (answered > 0 && !window.confirm(`Jawabanmu (${answered} soal) belum dikirim dan akan dihapus. Kembali ke daftar materi?`)) return;
+    clearQuizSession();
+    showSelectScreen();
+  };
+  window.addEventListener("rl:quiz", () => {
+    const panel = document.getElementById("quiz-select-panel");
+    if (panel && !panel.classList.contains("hidden")) renderSelectScreen();
+  });
 
-  // Pastikan koleksi butir soal tersedia
-  if (!quizState.questions || quizState.questions.length === 0) {
-    quizState.questions = QUIZ_QUESTIONS;
+  // Melanjutkan uji yang belum dikirim (misalnya setelah halaman dimuat ulang)
+  const saved = readSavedSession();
+  if (saved) {
+    startTest(saved.quizId, { resume: true });
+    return;
+  }
+  showSelectScreen();
+}
+
+function setHeader(label, title, subtitle) {
+  const l = document.getElementById("quiz-header-label");
+  const t = document.getElementById("quiz-header-title");
+  const g = document.getElementById("quiz-user-greeting");
+  if (l) l.textContent = label;
+  if (t) t.textContent = title;
+  if (g) g.textContent = subtitle;
+}
+
+function showPanel(name) {
+  const panels = { select: "quiz-select-panel", active: "quiz-active-panel", result: "quiz-result-panel" };
+  Object.entries(panels).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("hidden", key !== name);
+  });
+  const metrics = document.getElementById("quiz-metrics");
+  if (metrics) {
+    metrics.classList.toggle("hidden", name !== "active");
+    metrics.classList.toggle("flex", name === "active");
+  }
+}
+
+/** Layar 1: daftar materi yang dapat diuji */
+export function showSelectScreen() {
+  clearInterval(quizState.timerInterval);
+  quizState.quizId = null;
+  quizState.set = null;
+  quizState.userAnswers = {};
+  quizState.isFinished = false;
+  showPanel("select");
+  setHeader("Kuis & Evaluasi", "Pilih Materi Uji Kompetensi",
+    `Setiap materi diuji dengan 5 soal. Capai skor minimal ${KKM} pada setiap uji inti untuk membuka sertifikat kompetensi.`);
+  renderSelectScreen();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderSelectScreen() {
+  const list = document.getElementById("quiz-select-list");
+  const summary = document.getElementById("quiz-select-summary");
+  if (!list) return;
+  const stats = quizStats();
+  const state = computeState();
+  const enrichmentLocked = state.modules[3].locked;
+
+  if (summary) {
+    const box = (icon, label, value, note) => `
+      <div class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm flex items-center gap-4">
+        <span class="w-11 h-11 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined">${icon}</span>
+        </span>
+        <div class="flex flex-col min-w-0">
+          <span class="font-label-md text-[11px] uppercase tracking-wider text-on-surface-variant">${label}</span>
+          <span class="font-headline-lg text-xl font-bold text-primary leading-tight">${value}</span>
+          <span class="font-body-sm text-[11px] text-on-surface-variant">${note}</span>
+        </div>
+      </div>`;
+    summary.innerHTML =
+      box("task_alt", "Uji Inti Tuntas", `${stats.corePassed} / ${stats.coreTotal}`, stats.passed ? "Sertifikat sudah terbuka" : `Semua uji inti ≥ ${KKM} untuk sertifikat`) +
+      box("grade", "Nilai Akhir", stats.finalScore === null ? "–" : `${stats.finalScore}`, "Rata-rata skor terbaik uji inti") +
+      box("history", "Percobaan", `${stats.count}`, "Total uji yang sudah dikirim");
   }
 
-  // Reset State Kuis (lalu pulihkan jawaban sementara dari sessionStorage bila ada)
+  list.innerHTML = QUIZ_SETS.map(set => {
+    const t = stats.perTest[set.id];
+    const locked = !set.core && enrichmentLocked;
+    const status = locked
+      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-bold"><span class="material-symbols-outlined text-xs">lock</span>Terkunci</span>`
+      : t.passed
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold"><span class="material-symbols-outlined text-xs">verified</span>Tuntas • ${t.best}</span>`
+        : t.attempts
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">Belum tuntas • ${t.best}</span>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-bold">Belum dikerjakan</span>`;
+    const action = locked
+      ? `<a href="materi.html#pengayaan" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-surface-container-high text-on-surface-variant font-headline-md text-xs font-bold">Terbuka setelah Modul 2 &amp; 3 tuntas</a>`
+      : `<button type="button" data-start-quiz="${set.id}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl ${t.passed ? "bg-surface-container-high text-primary" : "bg-primary text-on-primary"} font-headline-md text-xs font-bold hover:opacity-90 transition cursor-pointer">
+          <span class="material-symbols-outlined text-base">${t.attempts ? "replay" : "play_arrow"}</span>${t.attempts ? "Ulangi Uji" : "Mulai Uji"}</button>`;
+    return `
+      <article id="${set.id}" class="bg-surface-container-lowest rounded-2xl p-6 border ${t.passed ? "border-secondary/40" : "border-outline-variant/30"} shadow-sm flex flex-col gap-4 scroll-mt-24 ${locked ? "opacity-70" : ""}">
+        <div class="flex items-start justify-between gap-3">
+          <span class="w-11 h-11 rounded-xl ${set.core ? "bg-primary text-tertiary-fixed-dim" : "bg-tertiary-fixed-dim text-on-tertiary-fixed"} flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined">${set.icon}</span>
+          </span>
+          <div class="flex flex-wrap justify-end gap-1.5 font-label-md text-[11px]">
+            ${set.core ? "" : `<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed-dim/30 text-on-tertiary-fixed font-bold">Pengayaan</span>`}
+            ${status}
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="font-label-md text-xs text-secondary font-bold uppercase tracking-wider">Uji Kompetensi ${set.no}</span>
+          <h2 class="font-headline-lg text-lg font-bold text-primary leading-snug">${escapeHtml(set.title)}</h2>
+          <p class="font-body-sm text-xs text-on-surface-variant">${escapeHtml(set.scope)}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-label-md text-[11px] text-on-surface-variant">
+          <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-sm">quiz</span>5 soal pilihan ganda</span>
+          <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-sm">flag</span>KKM ${KKM}</span>
+          ${t.attempts ? `<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-sm">history</span>${t.attempts}× dikerjakan</span>` : ""}
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 mt-auto">
+          ${action}
+          <a href="${set.link}" class="inline-flex items-center gap-1 font-headline-md text-xs font-bold text-secondary hover:underline">
+            <span class="material-symbols-outlined text-base">menu_book</span>Pelajari materinya
+          </a>
+        </div>
+      </article>`;
+  }).join("");
+  list.querySelectorAll("[data-start-quiz]").forEach(btn => btn.addEventListener("click", () => startTest(btn.dataset.startQuiz)));
+
+  // Tautan langsung ke kartu tertentu (misalnya kuis.html#uk-2)
+  const hash = window.location.hash.slice(1);
+  if (hash && QUIZ_BANK[hash]) {
+    const card = document.getElementById(hash);
+    if (card) {
+      card.classList.add("ring-2", "ring-secondary");
+      setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "center" }), 200);
+    }
+  }
+}
+
+/** Layar 2: mulai mengerjakan uji untuk satu materi */
+export function startTest(quizId, { resume = false } = {}) {
+  const set = QUIZ_SETS.find(q => q.id === quizId);
+  if (!set || !QUIZ_BANK[quizId]) return;
+  if (!set.core && computeState().modules[3].locked) return;
+  quizState.quizId = quizId;
+  quizState.set = set;
+  quizState.questions = QUIZ_BANK[quizId];
   quizState.currentIndex = 0;
   quizState.userAnswers = {};
   quizState.timeSpentSeconds = 0;
   quizState.isFinished = false;
-  const restored = restoreQuizSession();
+  const restored = resume ? restoreQuizSession() : (clearQuizSession(), false);
 
-  const dbLabel = document.getElementById("quiz-db-label");
-  if (dbLabel) dbLabel.textContent = isConfigured ? "Firestore Cloud" : "Penyimpanan Lokal";
-
-  // 1. Render Tampilan Soal Pertama secara SINKRON (0ms, langsung muncul)
+  showPanel("active");
+  setHeader(`Uji Kompetensi ${set.no}`, set.title, `${set.scope} • ${quizState.questions.length} soal • KKM ${KKM}`);
   renderCurrentQuestion();
-
-  // 2. Pasang Listener Tombol Navigasi
-  setupNavigationButtons();
-
-  // 3. Pasang Listener Tombol Ulangi Kuis
-  const restartBtn = document.getElementById("btn-restart-quiz");
-  if (restartBtn) {
-    restartBtn.onclick = () => restartQuiz();
-  }
-
-  // 4. Mulai Timer (melanjutkan waktu sesi sebelumnya bila dipulihkan)
   startQuizTimer(restored);
   if (restored && window.showAppToast) {
-    window.showAppToast(`Melanjutkan kuis: ${Object.keys(quizState.userAnswers).length} jawaban sebelumnya dipulihkan.`, "info", "history");
+    window.showAppToast(`Melanjutkan Uji Kompetensi ${set.no}: ${Object.keys(quizState.userAnswers).length} jawaban sebelumnya dipulihkan.`, "info", "history");
   }
-
-  // 5. Cek Pengguna Aktif secara Asinkron (Non-blocking agar tidak menahan UI)
-  try {
-    loadCurrentUserProfile();
-  } catch (err) {
-    console.warn("Profil pengguna kuis dialihkan ke mode latihan:", err);
-  }
-}
-
-/**
- * Memuat identitas pengguna aktif untuk banner kuis
- */
-function loadCurrentUserProfile() {
-  const userGreetingEl = document.getElementById("quiz-user-greeting");
-  const currentUser = getCurrentUser();
-
-  if (userGreetingEl) {
-    if (currentUser && currentUser.uid !== GUEST_UID) {
-      userGreetingEl.innerHTML = `Mengerjakan sebagai: <strong class="text-secondary font-bold">${escapeHtml(currentUser.namaLengkap)}</strong> (${escapeHtml(currentUser.email)})`;
-    } else {
-      userGreetingEl.innerHTML = `Mode Latihan Siswa • <a href="login.html" class="underline text-tertiary-fixed-dim font-bold hover:text-secondary">Masuk Akun</a> untuk mencatat nilai resmi ke Buku Guru`;
-    }
-  }
-
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /**
@@ -490,7 +496,7 @@ async function confirmAndSubmitQuiz() {
   const wrongCount = total - correctCount;
   const finalScore = Math.round((correctCount / total) * 100);
   const isCompetent = finalScore >= KKM; // KKM Kriteria Ketuntasan
-  const xpEarned = isCompetent ? 100 : 50;
+  const set = quizState.set || QUIZ_SETS[0];
 
   // 2. Simpan Riwayat ke Firestore & LocalStorage (progress collection)
   const saveStatusEl = document.getElementById("quiz-save-status");
@@ -498,22 +504,21 @@ async function confirmAndSubmitQuiz() {
     saveStatusEl.innerHTML = `
       <div class="inline-flex items-center gap-2 text-on-surface-variant font-code-block text-xs">
         <span class="w-3.5 h-3.5 rounded-full border-2 border-secondary border-t-transparent animate-spin"></span>
-        <span>Menyimpan progres evaluasi ke Cloud Firestore...</span>
+        <span>Menyimpan nilai...</span>
       </div>
     `;
   }
 
   const payload = {
-    quizId: "evaluasi-stack-queue-sma",
-    quizTitle: "Evaluasi Konsep Stack & Queue SMA",
+    quizId: set.id,
+    quizTitle: `Uji Kompetensi ${set.no}: ${set.title}`,
     score: finalScore,
     totalQuestions: total,
     correctCount: correctCount,
     wrongCount: wrongCount,
     answers: quizState.userAnswers,
     timeSpentSeconds: quizState.timeSpentSeconds,
-    passed: isCompetent,
-    xpEarned: xpEarned
+    passed: isCompetent
   };
 
   let saveResult = { success: false, mode: "local-demo" };
@@ -523,9 +528,9 @@ async function confirmAndSubmitQuiz() {
     console.warn("Gagal sinkronisasi skor ke Firestore:", err);
   }
 
-  // Catat XP kuis ke progres belajar (header & Peta Belajar ikut diperbarui)
+  // Catat XP uji ke progres belajar (header & Peta Belajar ikut diperbarui)
   clearQuizSession();
-  recordQuizXp(xpEarned, finalScore);
+  const xpEarned = recordQuizXp(set.id, finalScore, isCompetent);
 
   // 3. Tampilkan Result View
   renderQuizResultView(finalScore, correctCount, wrongCount, isCompetent, xpEarned, saveResult);
@@ -535,11 +540,9 @@ async function confirmAndSubmitQuiz() {
  * 4. TAMPILAN RINGKASAN HASIL (RESULT VIEW BERDESAIN RUANG LOGIKA)
  */
 function renderQuizResultView(score, correctCount, wrongCount, isCompetent, xpEarned, saveResult) {
-  const quizActivePanel = document.getElementById("quiz-active-panel");
-  const quizResultPanel = document.getElementById("quiz-result-panel");
-  
-  if (quizActivePanel) quizActivePanel.classList.add("hidden");
-  if (quizResultPanel) quizResultPanel.classList.remove("hidden");
+  showPanel("result");
+  const doneSet = quizState.set || QUIZ_SETS[0];
+  setHeader(`Hasil Uji Kompetensi ${doneSet.no}`, doneSet.title, `${doneSet.scope} • KKM ${KKM}`);
 
   // Isi Komponen Hasil
   const scoreNumberEl = document.getElementById("result-score-number");
@@ -564,11 +567,15 @@ function renderQuizResultView(score, correctCount, wrongCount, isCompetent, xpEa
     if (isCompetent) {
       scoreBadgeEl.className = "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-secondary text-on-secondary font-headline-md text-xs font-bold uppercase tracking-wider shadow-sm";
       scoreBadgeEl.innerHTML = '<span class="material-symbols-outlined text-base">verified</span> Kategori: Kompeten (Tuntas)';
-      scoreMsgEl.textContent = `Luar biasa! Capaian kompetensi Berpikir Komputasionalmu telah memenuhi standar kelulusan KKM (≥ ${KKM}). Pemahamanmu pada konsep Stack (LIFO) dan Queue (FIFO) sangat kokoh. Sertifikat digitalmu sudah terbuka di Dashboard Siswa.`;
+      const st = quizStats();
+      const set = quizState.set || QUIZ_SETS[0];
+      scoreMsgEl.textContent = `Hebat! Kamu tuntas pada Uji Kompetensi ${set.no}: ${set.title} (KKM ≥ ${KKM}). ` + (st.passed
+        ? "Semua uji inti sudah tuntas, sertifikat digitalmu terbuka di Dashboard Siswa."
+        : `Uji inti tuntas: ${st.corePassed} dari ${st.coreTotal}. Lanjutkan ke materi berikutnya untuk membuka sertifikat.`);
     } else {
       scoreBadgeEl.className = "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-600 text-white font-headline-md text-xs font-bold uppercase tracking-wider shadow-sm";
       scoreBadgeEl.innerHTML = '<span class="material-symbols-outlined text-base">replay</span> Kategori: Perlu Remediasi';
-      scoreMsgEl.textContent = `Skor evaluasimu belum mencapai KKM (≥ ${KKM}). Jangan cemas, pelajari kembali ulasan pada setiap butir soal di bawah dan coba eksplorasi laboratorium virtual sebelum mengulang kuis.`;
+      scoreMsgEl.textContent = `Skormu belum mencapai KKM (≥ ${KKM}). Pelajari pembahasan setiap soal di bawah, baca lagi materinya, lalu ulangi uji ini.`;
     }
   }
 
@@ -577,35 +584,20 @@ function renderQuizResultView(score, correctCount, wrongCount, isCompetent, xpEa
     xpBadgeContainer.innerHTML = `
       <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-surface-container-lowest/15 border border-white/20 text-tertiary-fixed-dim font-code-block text-xs font-bold">
         <span class="material-symbols-outlined text-base">military_tech</span>
-        <span>+${xpEarned} XP Berhasil Ditambahkan ke Profilmu!</span>
+        <span>${xpEarned > 0 ? `+${xpEarned} XP ditambahkan ke profilmu` : "XP uji ini sudah pernah kamu peroleh"}</span>
       </div>
     `;
   }
 
-  // Status Penyimpanan Cloud
+  // Status penyimpanan nilai
   if (saveStatusEl) {
-    if (saveResult && saveResult.mode === "firestore") {
-      saveStatusEl.innerHTML = `
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-medium">
-          <span class="material-symbols-outlined text-sm">cloud_done</span>
-          <span>Tersimpan permanen di Cloud Firestore (Doc ID: ${saveResult.docId.slice(0, 8)}...)</span>
-        </div>
-      `;
-    } else if (saveResult && saveResult.mode === "guest") {
-      saveStatusEl.innerHTML = `
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white/90 text-xs font-medium">
-          <span class="material-symbols-outlined text-sm">person_off</span>
-          <span>Tersimpan sebagai Mode Latihan (tamu). <a href="login.html?next=kuis.html" class="underline font-bold">Masuk akun</a> agar nilaimu otomatis pindah ke akunmu dan tercatat di Buku Nilai Guru.</span>
-        </div>
-      `;
-    } else {
-      saveStatusEl.innerHTML = `
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white/90 text-xs font-medium">
-          <span class="material-symbols-outlined text-sm">save</span>
-          <span>Tersimpan di Riwayat Belajar (Otomatis tercatat pada Dashboard Siswa &amp; Buku Nilai Guru).</span>
-        </div>
-      `;
-    }
+    const saved = saveResult && saveResult.success !== false;
+    saveStatusEl.innerHTML = `
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white/90 text-xs font-medium">
+        <span class="material-symbols-outlined text-sm">${saved ? "cloud_done" : "save"}</span>
+        <span>${saved ? "Nilai tersimpan di akunmu dan tercatat di Buku Nilai Guru." : "Nilai tersimpan di perangkat ini dan akan dikirim saat koneksi kembali."}</span>
+      </div>
+    `;
   }
 
   // Render Rincian Pembahasan Setiap Soal
@@ -690,19 +682,6 @@ function renderQuizReviewBreakdown() {
  */
 export function restartQuiz() {
   clearQuizSession();
-  quizState.currentIndex = 0;
-  quizState.userAnswers = {};
-  quizState.timeSpentSeconds = 0;
-  quizState.isFinished = false;
-
-  const quizActivePanel = document.getElementById("quiz-active-panel");
-  const quizResultPanel = document.getElementById("quiz-result-panel");
-  
-  if (quizActivePanel) quizActivePanel.classList.remove("hidden");
-  if (quizResultPanel) quizResultPanel.classList.add("hidden");
-
-  startQuizTimer();
-  renderCurrentQuestion();
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (quizState.quizId) startTest(quizState.quizId);
+  else showSelectScreen();
 }

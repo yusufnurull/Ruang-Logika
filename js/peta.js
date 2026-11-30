@@ -35,7 +35,7 @@ function cardHtml(pos, state) {
   const selectedRing = selectedId === pos.id ? " outline outline-2 outline-offset-2 outline-secondary/50" : "";
 
   if (pos.status === "selesai") {
-    const score = pos.id === 7 ? `${state.quiz.best}/100` : `${pos.done}/${pos.total}`;
+    const score = pos.id === 7 && state.quiz.finalScore !== null ? `Nilai ${state.quiz.finalScore}` : `${pos.done}/${pos.total}`;
     return `
       <div ${click} class="roadmap-card relative z-10 flex items-start gap-4 p-4 rounded-xl bg-surface-container-low border border-outline-variant/30 hover:border-secondary transition-all cursor-pointer group${selectedRing}">
         <div class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0 shadow-sm font-bold mt-1 group-hover:scale-105 transition-transform">

@@ -19,7 +19,7 @@ import {
   createUserCloud, sendResetEmail, loadAccessCodes, saveAccessCodes
 } from "./cloud.js";
 import { initTeacherMateriManager } from "./materi-guru.js";
-import { computeState } from "./progress.js";
+import { computeState, summarizeQuiz } from "./progress.js";
 import { protectPage } from "./auth.js";
 import { showAppToast } from "./main.js";
 import { openModal, downloadFile, pickJsonFile, toCsv, formatDateTime } from "./ui.js";
@@ -210,13 +210,11 @@ export async function initStudentDashboard() {
   const initials = document.getElementById("student-avatar-initials");
   if (initials) initials.textContent = initialsOf(user.namaLengkap);
 
-  // Statistik
-  const scores = history.map(r => Number(r.score) || 0);
-  const best = scores.length ? Math.max(...scores) : 0;
-  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+  // Statistik uji kompetensi per materi
+  const quiz = state.quiz;
   const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-  setText("student-stat-highest", scores.length ? `${best}` : "-");
-  setText("student-stat-average", scores.length ? `${avg}` : "-");
+  setText("student-stat-highest", quiz.finalScore === null ? "-" : `${quiz.finalScore}`);
+  setText("student-stat-average", `${quiz.corePassed}/${quiz.coreTotal}`);
   setText("student-stat-quizzes", `${history.length} Sesi`);
   setText("student-stat-xp", `+${state.xp} XP`);
 
@@ -291,9 +289,8 @@ export async function initStudentDashboard() {
   // Pesan guru & pemberitahuan akses
   renderStudentNotifications(user);
 
-  // Sertifikat
-  const passed = best >= KKM;
-  const bestRecord = history.find(r => Number(r.score) === best) || null;
+  // Sertifikat: terbit setelah semua uji kompetensi inti tuntas
+  const passed = quiz.passed;
   const printable = document.getElementById("cert-printable");
   const locked = document.getElementById("cert-locked");
   const printBtn = document.getElementById("btn-print-cert");
@@ -304,19 +301,20 @@ export async function initStudentDashboard() {
   }
   const lockedText = document.getElementById("cert-locked-text");
   if (lockedText && !passed) {
-    lockedText.textContent = history.length
-      ? `Skor tertinggimu saat ini ${best}. Capai minimal KKM ${KKM} pada kuis evaluasi untuk menerbitkan sertifikat digital kompetensi.`
-      : `Kerjakan kuis evaluasi dan capai skor minimal KKM ${KKM} untuk menerbitkan sertifikat digital kompetensimu.`;
+    const remaining = Object.values(quiz.perTest).filter(t => t.core && !t.passed).map(t => `Uji ${t.no}`);
+    lockedText.textContent = quiz.coreTaken
+      ? `Uji inti tuntas ${quiz.corePassed} dari ${quiz.coreTotal}. Capai skor minimal ${KKM} pada ${remaining.join(", ")} untuk menerbitkan sertifikat digital kompetensi.`
+      : `Kerjakan keempat uji kompetensi inti dan capai skor minimal ${KKM} pada setiap uji untuk menerbitkan sertifikat digital kompetensimu.`;
   }
-  if (passed && bestRecord) {
-    setText("cert-detail", `Skor Evaluasi: ${best}/100 • Tanggal Terbit: ${formatDateTime(bestRecord.createdAt).split(",")[0]}`);
-    setText("cert-verify-text", `Terverifikasi Sistem • ${certificateId(uid, bestRecord.createdAt)}`);
+  if (passed && quiz.completedAt) {
+    setText("cert-detail", `Nilai Akhir: ${quiz.finalScore}/100 • Tanggal Terbit: ${formatDateTime(quiz.completedAt).split(",")[0]}`);
+    setText("cert-verify-text", `Terverifikasi Sistem • ${certificateId(uid, quiz.completedAt)}`);
   }
   if (printBtn) {
     printBtn.disabled = !passed;
     printBtn.classList.toggle("opacity-50", !passed);
     printBtn.classList.toggle("cursor-not-allowed", !passed);
-    printBtn.title = passed ? "Cetak atau simpan sertifikat sebagai PDF" : `Sertifikat terbuka setelah skor kuis ≥ ${KKM}`;
+    printBtn.title = passed ? "Cetak atau simpan sertifikat sebagai PDF" : `Sertifikat terbuka setelah semua uji inti ≥ ${KKM}`;
     printBtn.onclick = () => {
       if (!passed) return;
       document.body.classList.add("rl-print-cert");
@@ -458,20 +456,29 @@ async function loadTeacherData() {
   renderRemediation();
 }
 
+/**
+ * Ringkasan nilai per siswa. score = nilai akhir (rata-rata skor terbaik uji inti yang sudah dikerjakan);
+ * passed = semua uji inti tuntas; failed = uji yang skor terbaiknya masih di bawah KKM.
+ */
 function bestScoresByStudent() {
-  const best = {};
+  const groups = {};
   teacherView.records.forEach(r => {
     const key = r.userId || r.email || r.namaLengkap;
-    const sc = Number(r.score) || 0;
-    if (!best[key] || sc > best[key].score) best[key] = { score: sc, record: r };
+    (groups[key] = groups[key] || []).push(r);
   });
-  return best;
+  const out = {};
+  Object.entries(groups).forEach(([key, recs]) => {
+    const sum = summarizeQuiz(recs);
+    if (sum.finalScore === null) return; // hanya riwayat lama, belum ada uji per materi
+    out[key] = { score: sum.finalScore, passed: sum.passed, summary: sum, record: { ...sum.last, score: sum.finalScore } };
+  });
+  return out;
 }
 
 function renderTeacherStats() {
   const best = Object.values(bestScoresByStudent());
   const avg = best.length ? Math.round(best.reduce((s, b) => s + b.score, 0) / best.length) : 0;
-  const passed = best.filter(b => b.score >= KKM).length;
+  const passed = best.filter(b => b.passed).length;
   const remedial = best.length - passed;
   const studentCount = new Set([...teacherView.users.map(u => u.uid), ...best.map(b => b.record.userId)]).size;
   const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
@@ -583,6 +590,7 @@ function renderActivityTable() {
     const p = teacherView.progressMap[u.uid] || null;
     const st = p ? computeState(p, u.uid) : null;
     const bestScore = best[u.uid] ? best[u.uid].score : null;
+    const quizSum = best[u.uid] ? best[u.uid].summary : null;
     const lkpdDone = Boolean(p && p.lkpd && p.lkpd.submittedAt);
     return `
       <tr class="border-b border-slate-100 hover:bg-slate-50 transition-colors text-xs">
@@ -594,7 +602,7 @@ function renderActivityTable() {
         <td class="py-3 px-4">${lkpdDone
           ? `<button type="button" data-view-lkpd="${escapeHtml(u.uid)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold hover:bg-emerald-200 cursor-pointer"><span class="material-symbols-outlined text-xs">visibility</span>Lihat</button>`
           : `<span class="text-slate-400 text-[10px] font-bold">Belum</span>`}</td>
-        <td class="py-3 px-4 font-mono font-bold ${bestScore === null ? "text-slate-400" : bestScore >= KKM ? "text-emerald-700" : "text-rose-600"}">${bestScore === null ? "-" : bestScore}</td>
+        <td class="py-3 px-4 font-mono font-bold ${bestScore === null ? "text-slate-400" : quizSum.passed ? "text-emerald-700" : quizSum.failed.length ? "text-rose-600" : "text-amber-700"}">${bestScore === null ? "-" : `${bestScore} <span class="text-slate-400 font-normal">(${quizSum.corePassed}/${quizSum.coreTotal})</span>`}</td>
         <td class="py-3 px-4 font-mono text-secondary font-bold">${st ? st.xp : 0}</td>
       </tr>`;
   }).join("");
@@ -628,7 +636,7 @@ function viewLkpd(uid) {
 function renderRemediation() {
   const el = document.getElementById("teacher-remediation-list");
   if (!el) return;
-  const list = Object.values(bestScoresByStudent()).filter(b => b.score < KKM).map(b => b.record);
+  const list = Object.values(bestScoresByStudent()).filter(b => b.summary.failed.length > 0).map(b => ({ ...b.record, failedTests: b.summary.failed }));
   if (!list.length) {
     el.innerHTML = `<div class="p-4 text-xs text-slate-400 font-mono text-center">${teacherView.records.length ? "Seluruh siswa telah tuntas mencapai KKM!" : "Belum ada data nilai siswa."}</div>`;
     return;
@@ -637,13 +645,13 @@ function renderRemediation() {
   el.innerHTML = list.map(item => {
     const p = teacherView.progressMap[item.userId];
     const st = p ? computeState(p, item.userId) : null;
-    const weak = st ? (st.modules[2].percent < st.modules[1].percent ? "konsep Queue (FIFO)" : "konsep Stack (LIFO)") : "konsep Stack & Queue";
+    const weak = item.failedTests.map(t => `Uji ${t.no} (${t.best})`).join(", ");
     const already = sent.has(item.userId);
     return `
       <div class="p-3 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-between gap-2 text-xs">
         <div class="min-w-0">
           <div class="font-bold text-[#17324D] truncate">${escapeHtml(item.namaLengkap)}</div>
-          <div class="text-[10px] text-slate-500 font-mono">Skor terbaik: ${Number(item.score) || 0}/100 • Butuh bimbingan ${escapeHtml(weak)}</div>
+          <div class="text-[10px] text-slate-500 font-mono">Nilai akhir: ${Number(item.score) || 0}/100 • Belum tuntas: ${escapeHtml(weak)}</div>
         </div>
         <button type="button" data-remedial="${escapeHtml(item.userId)}" class="px-2.5 py-1 rounded-lg ${already ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"} text-white font-bold text-[10px] transition-all shrink-0 cursor-pointer">
           ${already ? "Terkirim ✓" : "Kirim Remedial"}
@@ -663,7 +671,7 @@ async function sendRemedial(uid) {
     message: "Pesan ini akan muncul di Dashboard Siswa saat siswa masuk ke akunnya.",
     fields: [{
       name: "message", label: "Pesan Remedial", type: "textarea", rows: 4, required: true,
-      value: `Halo ${rec.record.namaLengkap}, skor kuismu ${rec.score} belum mencapai KKM ${KKM}. Pelajari ulang Bab 02–03 di Materi, selesaikan misi Laboratorium, lalu kerjakan ulang Kuis Evaluasi. Semangat!`
+      value: `Halo ${rec.record.namaLengkap}, ${rec.summary.failed.map(t => `Uji Kompetensi ${t.no} (${t.title}) skormu ${t.best}`).join("; ")} — belum mencapai KKM ${KKM}. Pelajari ulang materinya, lalu kerjakan ulang uji tersebut di menu Kuis & Evaluasi. Semangat!`
     }],
     confirmText: "Kirim Pesan"
   });

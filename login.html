@@ -417,8 +417,16 @@
     // Pesan konteks: diarahkan dari halaman terproteksi atau sudah masuk sebelumnya
     const needRole = params.get('need');
     const current = getSession();
+    // Tujuan & alasan login ikut dibawa saat berpindah ke halaman Daftar
+    if (window.location.search) {
+      document.querySelectorAll('a[href="register.html"]').forEach(link => { link.href = 'register.html' + window.location.search; });
+    }
+    const pageLabels = { 'peta-belajar.html': 'Peta Belajar', 'materi.html': 'Materi', 'laboratorium.html': 'Lab Interaktif', 'tantangan.html': 'Tantangan Kasus', 'kuis.html': 'Kuis & Evaluasi' };
     if (params.has('expired')) {
       showNotification('info', 'Sesi Berakhir', 'Silakan masuk kembali untuk melanjutkan.');
+    } else if (needRole === 'belajar') {
+      const label = pageLabels[String(nextPage || '').split(/[?#]/)[0]] || 'halaman belajar';
+      showNotification('info', 'Masuk untuk Mulai Belajar', `${label} dapat dibuka setelah kamu masuk. Belum punya akun? Pilih "Daftar Akun Baru", lalu kamu langsung diarahkan ke ${label}.`);
     } else if (needRole) {
       const label = needRole === 'guru' ? 'Guru' : needRole === 'admin' ? 'Admin' : 'Siswa';
       showNotification('info', `Masuk sebagai ${label}`, `Halaman ${nextPage || 'dashboard'} hanya dapat dibuka oleh akun ${label}. Silakan masuk terlebih dahulu.`);

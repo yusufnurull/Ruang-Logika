@@ -108,15 +108,15 @@ export const POS_META = {
   },
   7: {
     badge: "POS PUNCAK • EVALUASI CAPAIAN", code: "EVAL-SEM-07", category: "evaluasi", lencana: "Master Struktur Data",
-    title: "Kuis Komprehensif Semester Ganjil",
-    desc: "Uji kemampuan analitis memecahkan masalah komputasi nyata: perbandingan efisiensi waktu Stack vs Queue.",
-    detail: "Kerjakan 8 soal evaluasi Berpikir Komputasional tentang Stack dan Queue. Capai skor minimal KKM 75 untuk membuka sertifikat digital kompetensi.",
+    title: "Uji Kompetensi per Materi",
+    desc: "Buktikan pemahamanmu lewat uji kompetensi untuk setiap materi: Berpikir Komputasional, Stack, Queue, serta Perbandingan & Penerapannya.",
+    detail: "Kerjakan empat uji kompetensi inti (masing-masing 5 soal). Capai skor minimal KKM 75 pada setiap uji untuk membuka sertifikat digital kompetensi.",
     outcomes: [
       "Menelusuri hasil serangkaian operasi Stack dan Queue.",
       "Menganalisis kondisi Overflow dan Underflow.",
       "Memilih struktur data yang tepat untuk kasus nyata."
     ],
-    time: "⏱ 20 Menit", link: "kuis.html", linkText: "Mulai Kuis Komprehensif", icon: "flag"
+    time: "⏱ 4 × 8 Menit", link: "kuis.html", linkText: "Buka Uji Kompetensi", icon: "flag"
   }
 };
 
@@ -171,20 +171,63 @@ function grantXp(p, amount, reason, key = null) {
 // ==========================================================================
 // 2. STATISTIK KUIS
 // ==========================================================================
-export function quizStats(uid = activeUid()) {
-  const records = getQuizHistory().filter(r => r.userId === uid);
-  const scores = records.map(r => Number(r.score) || 0);
-  const best = scores.length ? Math.max(...scores) : 0;
-  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+/**
+ * Uji kompetensi per materi (5 soal per uji). Empat uji inti wajib tuntas (skor ≥ KKM)
+ * untuk menyelesaikan Pos 7 dan menerbitkan sertifikat. Uji Tree & Graph adalah pengayaan.
+ */
+export const QUIZ_SETS = [
+  { id: "uk-1", no: 1, title: "Algoritma & Berpikir Komputasional", scope: "Bab 1 • Pengantar & 4 Pilar Berpikir Komputasional", core: true, link: "materi.html#pengantar", icon: "psychology" },
+  { id: "uk-2", no: 2, title: "Stack (LIFO)", scope: "Bab 2 • Konsep & Operasi Stack", core: true, link: "materi.html#stack-konsep", icon: "layers" },
+  { id: "uk-3", no: 3, title: "Queue (FIFO)", scope: "Bab 3 • Konsep & Operasi Queue", core: true, link: "materi.html#queue-konsep", icon: "view_week" },
+  { id: "uk-4", no: 4, title: "Perbandingan & Penerapan Stack–Queue", scope: "Bab 4–5 • Perbandingan, Kesimpulan & Praktik", core: true, link: "materi.html#komparasi", icon: "compare_arrows" },
+  { id: "uk-5", no: 5, title: "Pengayaan: Tree & Graph", scope: "Pengayaan • Struktur Non-Linear", core: false, link: "materi.html#pengayaan", icon: "account_tree" }
+];
+export const CORE_QUIZ_IDS = QUIZ_SETS.filter(q => q.core).map(q => q.id);
+
+/** Ringkas daftar percobaan kuis satu siswa (dipakai siswa & guru). */
+export function summarizeQuiz(records) {
+  const list = (records || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const perTest = {};
+  QUIZ_SETS.forEach(t => {
+    const rs = list.filter(r => r.quizId === t.id);
+    const best = rs.length ? Math.max(...rs.map(r => Number(r.score) || 0)) : null;
+    perTest[t.id] = {
+      ...t,
+      attempts: rs.length,
+      best,
+      passed: best !== null && best >= KKM,
+      last: rs[0] || null,
+      bestRecord: best === null ? null : rs.find(r => (Number(r.score) || 0) === best)
+    };
+  });
+  const core = CORE_QUIZ_IDS.map(id => perTest[id]);
+  const taken = core.filter(t => t.attempts > 0);
+  const corePassed = core.filter(t => t.passed).length;
+  const passed = corePassed === core.length;
+  const scores = list.map(r => Number(r.score) || 0);
+  // Nilai akhir = rata-rata skor terbaik tiap uji inti yang sudah dikerjakan
+  const finalScore = taken.length ? Math.round(taken.reduce((s, t) => s + t.best, 0) / taken.length) : null;
+  const failed = taken.filter(t => !t.passed);
+  const passDates = core.filter(t => t.passed).map(t => t.bestRecord.createdAt).sort();
   return {
-    records,
-    count: records.length,
-    best,
-    avg,
-    passed: best >= KKM,
-    last: records[0] || null,
-    bestRecord: records.find(r => Number(r.score) === best) || null
+    records: list,
+    count: list.length,
+    best: scores.length ? Math.max(...scores) : 0,
+    avg: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0,
+    perTest,
+    coreTotal: core.length,
+    coreTaken: taken.length,
+    corePassed,
+    finalScore,
+    failed,
+    passed,
+    completedAt: passed ? passDates[passDates.length - 1] : null,
+    last: list[0] || null
   };
+}
+
+export function quizStats(uid = activeUid()) {
+  return summarizeQuiz(getQuizHistory().filter(r => r.userId === uid));
 }
 
 // ==========================================================================
@@ -264,7 +307,7 @@ export function computeState(p = getProgress(), uid = activeUid()) {
       { label: "Selesaikan Kasus 1 (Kantin)", done: solved("case1") },
       { label: "Selesaikan Kasus 4 (Bioskop)", done: solved("case4") }
     ],
-    7: [{ label: `Lulus kuis (skor ≥ ${KKM})`, done: quiz.passed }]
+    7: CORE_QUIZ_IDS.map(id => ({ label: `Tuntas Uji Kompetensi ${quiz.perTest[id].no}: ${quiz.perTest[id].title}`, done: quiz.perTest[id].passed }))
   };
   const prereq = { 1: [], 2: [1], 3: [2], 4: [2], 5: [3, 4], 6: [5], 7: [6] };
 
@@ -433,11 +476,16 @@ export function saveLkpd(answers, submit = false) {
   return xp;
 }
 
-export function recordQuizXp(xpEarned, score) {
+/** XP uji kompetensi: +20 percobaan pertama, +80 saat pertama kali tuntas (tidak bisa diulang untuk XP). */
+export function recordQuizXp(quizId, score, passed) {
   const uid = activeUid();
   const p = getProgress(uid);
-  grantXp(p, xpEarned, `Kuis evaluasi (skor ${score})`);
+  const set = QUIZ_SETS.find(q => q.id === quizId);
+  const name = set ? `Uji Kompetensi ${set.no}` : "Uji kompetensi";
+  let earned = grantXp(p, 20, `${name}: percobaan pertama (skor ${score})`, `quiz-try:${quizId}`);
+  if (passed) earned += grantXp(p, 80, `${name}: tuntas (skor ${score})`, `quiz-pass:${quizId}`);
   commit(p, uid);
+  return earned;
 }
 
 export function toggleBookmark(posId) {

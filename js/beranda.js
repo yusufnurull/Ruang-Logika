@@ -5,7 +5,7 @@
  */
 
 import { computeState, nextStep } from "./progress.js";
-import { escapeHtml } from "./store.js";
+import { escapeHtml, learningHref } from "./store.js";
 
 const WEEKLY_TARGET = 1000;
 
@@ -188,7 +188,7 @@ function initPreviewLinks() {
     el.classList.add("cursor-pointer", "hover:bg-primary-container/80", "transition");
     el.setAttribute("role", "link");
     el.setAttribute("tabindex", "0");
-    const go = () => { window.location.href = el.getAttribute("data-href"); };
+    const go = () => { window.location.href = learningHref(el.getAttribute("data-href")); };
     el.addEventListener("click", go);
     el.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
   });

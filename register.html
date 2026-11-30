@@ -392,7 +392,7 @@
       });
 
       if (result.success) {
-        showNotification('success', 'Pendaftaran Berhasil!', `Akun ${result.user.namaLengkap} berhasil dibuat dan langsung masuk. Progres belajar sebelumnya ikut tersimpan. Mengalihkan...`);
+        showNotification('success', 'Pendaftaran Berhasil!', `Akun ${result.user.namaLengkap} berhasil dibuat dan langsung masuk. Mengalihkan...`);
         const next = new URLSearchParams(window.location.search).get('next');
         setTimeout(() => {
           redirectBasedOnRole(result.user.role, next);
@@ -403,6 +403,18 @@
         showNotification('error', 'Pendaftaran Gagal', result.error);
       }
     });
+
+    // Tujuan & alasan pendaftaran ikut dibawa saat berpindah ke halaman Masuk
+    (function () {
+      const qs = window.location.search;
+      if (qs) document.querySelectorAll('a[href="login.html"]').forEach(link => { link.href = 'login.html' + qs; });
+      const p = new URLSearchParams(qs);
+      if (p.get('need') === 'belajar') {
+        const labels = { 'peta-belajar.html': 'Peta Belajar', 'materi.html': 'Materi', 'laboratorium.html': 'Lab Interaktif', 'tantangan.html': 'Tantangan Kasus', 'kuis.html': 'Kuis & Evaluasi' };
+        const label = labels[String(p.get('next') || '').split(/[?#]/)[0]] || 'halaman belajar';
+        showNotification('info', 'Daftar untuk Mulai Belajar', `Setelah akun dibuat, kamu langsung diarahkan ke ${label}.`);
+      }
+    })();
   </script>
 </body>
 </html>

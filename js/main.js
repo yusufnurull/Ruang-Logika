@@ -5,7 +5,7 @@
  * Identitas Warna: #17324D, #22A699, #F4B942, #F5F7FA
  */
 
-import { getSession, getProgress, dashboardUrlFor } from "./store.js";
+import { getSession, getProgress, dashboardUrlFor, learningHref } from "./store.js";
 import { computeState, refreshBonuses } from "./progress.js";
 import { logoutUser } from "./auth.js";
 import { initCloudSync } from "./cloud.js";
@@ -29,6 +29,25 @@ function runGlobalAppInit() {
   window.addEventListener("rl:progress", updateHeaderXp);
   window.addEventListener("rl:quiz", updateHeaderXp);
   initCloudSync(); // mode Firebase: cocokkan sesi & sinkronkan data (mode lokal: tidak melakukan apa pun)
+  initGuestLearningLinks();
+}
+
+/**
+ * Tamu yang mengeklik menu/tombol menuju halaman belajar langsung dibawa ke halaman login
+ * (dengan tujuan disimpan), tanpa sempat membuka halaman belajarnya.
+ */
+function initGuestLearningLinks() {
+  document.addEventListener("click", e => {
+    if (e.defaultPrevented || getSession()) return;
+    const a = e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a || a.target === "_blank" || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const href = a.getAttribute("href");
+    const target = learningHref(href);
+    if (target !== href) {
+      e.preventDefault();
+      window.location.href = target;
+    }
+  }, true);
 }
 
 /**

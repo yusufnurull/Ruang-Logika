@@ -340,6 +340,25 @@ export function syncFirebaseUsers(list) {
   return users;
 }
 
+/** Halaman belajar yang wajib login. */
+export const LEARNING_PAGES = ["peta-belajar.html", "materi.html", "laboratorium.html", "tantangan.html", "kuis.html"];
+
+/**
+ * Untuk tamu, tautan ke halaman belajar diarahkan ke login lebih dulu (lalu kembali ke tujuan).
+ * Mengembalikan URL yang sebaiknya dibuka, atau href asli bila tidak perlu login.
+ */
+export function learningHref(href) {
+  try {
+    const u = new URL(href, window.location.href);
+    if (u.origin !== window.location.origin) return href;
+    const page = u.pathname.split("/").pop();
+    if (!LEARNING_PAGES.includes(page) || getSession()) return href;
+    return `login.html?next=${encodeURIComponent(page + u.search + u.hash)}&need=belajar`;
+  } catch (e) {
+    return href;
+  }
+}
+
 // ==========================================================================
 // 5. SESI LOGIN
 // ==========================================================================
@@ -747,13 +766,19 @@ export function importStudentReport(data) {
   return { nama: u.namaLengkap, records: (data.quiz || []).length };
 }
 
+const SAMPLE_QUIZ = [
+  { id: "uk-1", title: "Uji Kompetensi 1: Algoritma & Berpikir Komputasional" },
+  { id: "uk-2", title: "Uji Kompetensi 2: Stack (LIFO)" },
+  { id: "uk-3", title: "Uji Kompetensi 3: Queue (FIFO)" },
+  { id: "uk-4", title: "Uji Kompetensi 4: Perbandingan & Penerapan Stack–Queue" }
+];
 const SAMPLE_STUDENTS = [
-  { nama: "Ahmad Farhan", email: "farhan@contoh.sch.id", kelas: "Kelas X-1", scores: [75, 100], lab: 8, cases: 4, materi: 5 },
-  { nama: "Bella Safitri", email: "bella@contoh.sch.id", kelas: "Kelas X-1", scores: [88], lab: 7, cases: 3, materi: 5 },
-  { nama: "Cahyo Nugroho", email: "cahyo@contoh.sch.id", kelas: "Kelas X-1", scores: [100], lab: 8, cases: 4, materi: 5 },
-  { nama: "Dinda Maharani", email: "dinda@contoh.sch.id", kelas: "Kelas X-2", scores: [50, 63], lab: 5, cases: 2, materi: 3 },
-  { nama: "Erlangga Putra", email: "erlangga@contoh.sch.id", kelas: "Kelas X-2", scores: [88], lab: 6, cases: 3, materi: 4 },
-  { nama: "Fani Rahmawati", email: "fani@contoh.sch.id", kelas: "Kelas X-2", scores: [38], lab: 3, cases: 1, materi: 2 }
+  { nama: "Ahmad Farhan", email: "farhan@contoh.sch.id", kelas: "Kelas X-1", scores: [100, 80, 80, 100], lab: 8, cases: 4, materi: 5 },
+  { nama: "Bella Safitri", email: "bella@contoh.sch.id", kelas: "Kelas X-1", scores: [80, 100, 60], lab: 7, cases: 3, materi: 5 },
+  { nama: "Cahyo Nugroho", email: "cahyo@contoh.sch.id", kelas: "Kelas X-1", scores: [100, 100, 80, 80], lab: 8, cases: 4, materi: 5 },
+  { nama: "Dinda Maharani", email: "dinda@contoh.sch.id", kelas: "Kelas X-2", scores: [60, 40], lab: 5, cases: 2, materi: 3 },
+  { nama: "Erlangga Putra", email: "erlangga@contoh.sch.id", kelas: "Kelas X-2", scores: [80, 80, 100], lab: 6, cases: 3, materi: 4 },
+  { nama: "Fani Rahmawati", email: "fani@contoh.sch.id", kelas: "Kelas X-2", scores: [40], lab: 3, cases: 1, materi: 2 }
 ];
 
 export function loadSampleData() {
@@ -794,19 +819,20 @@ export function loadSampleData() {
       };
     }
     p.days = [created.slice(0, 10)];
-    const quizXp = s.scores.reduce((sum, sc) => sum + (sc >= KKM ? 100 : 50), 0);
+    const quizXp = s.scores.reduce((sum, sc) => sum + 20 + (sc >= KKM ? 80 : 0), 0);
     p.xpLog.push({
       key: "sample-xp", reason: "Akumulasi XP data contoh",
       amount: s.materi * 20 + Math.min(4, s.materi) * 10 + s.lab * 10 + s.cases * 50 + (s.lab >= 6 ? 30 : 0) + quizXp,
       ts: created
     });
     lsSet(K.progress + uid, p);
+    // scores[k] = skor Uji Kompetensi k+1 (5 soal per uji)
     s.scores.forEach((score, si) => {
-      const total = 8;
+      const total = 5;
       const correct = Math.round(score / 100 * total);
       quiz.push({
         id: `sample_q_${i}_${si}`, userId: uid, namaLengkap: s.nama, email: s.email, kelas: s.kelas,
-        quizId: "evaluasi-stack-queue-sma", quizTitle: "Evaluasi Konsep Stack & Queue SMA",
+        quizId: SAMPLE_QUIZ[si].id, quizTitle: SAMPLE_QUIZ[si].title,
         score, totalQuestions: total, correctCount: correct, wrongCount: total - correct, answers: {},
         timeSpentSeconds: 90 + i * 17 + si * 30, passed: score >= KKM, sample: true,
         createdAt: new Date(Date.parse(created) + (si + 1) * 3600000).toISOString()

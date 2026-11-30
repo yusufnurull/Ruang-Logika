@@ -135,11 +135,11 @@ export async function initCloudSync() {
   if (!session.firebase || !current || current.uid !== session.uid) {
     // Sesi lama (mode lokal) atau login Firebase sudah berakhir: minta masuk ulang
     clearSession();
-    if (/dashboard-/.test(window.location.pathname)) {
-      const page = window.location.pathname.split("/").pop();
-      window.location.replace(`login.html?next=${encodeURIComponent(page)}&expired=1`);
+    const page = window.location.pathname.split("/").pop() || "index.html";
+    if (page === "index.html") {
+      window.location.reload(); // Beranda tetap terbuka untuk tamu
     } else {
-      window.location.reload(); // tampilkan header sebagai tamu
+      window.location.replace(`login.html?next=${encodeURIComponent(page + window.location.search + window.location.hash)}&expired=1`);
     }
     return;
   }
