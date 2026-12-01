@@ -393,16 +393,12 @@ export function initMobileDrawerNav() {
           </div>
         </div>
 
-        <!-- Footer Drawer Profil & Identitas -->
-        <div class="mt-auto p-4 border-t border-outline-variant/30 bg-surface-container-low/30 flex flex-col gap-2">
-          <div class="flex items-center gap-2 text-xs">
-            <span class="material-symbols-outlined text-secondary text-base">verified</span>
-            <span class="font-label-md text-[11px] text-on-surface-variant font-medium user-display-xp">Level 4 • 850 XP</span>
-          </div>
-          <div class="font-label-md text-[10px] text-on-surface-variant">
-            Pengembang: <strong class="text-primary">Yusuf Nurul Huda</strong>
-          </div>
-        </div>
+        ${drawerRole ? `
+        <!-- Footer Drawer: Level & XP pengguna -->
+        <div class="mt-auto p-4 border-t border-outline-variant/30 bg-surface-container-low/30 flex items-center gap-2 text-xs">
+          <span class="material-symbols-outlined text-secondary text-base">verified</span>
+          <span class="font-label-md text-[11px] text-on-surface-variant font-medium user-display-xp">Level 1 • 0 XP</span>
+        </div>` : ""}
       </div>
     `;
 
