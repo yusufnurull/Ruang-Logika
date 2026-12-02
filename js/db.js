@@ -1115,7 +1115,7 @@ function renderUsersTable() {
     if (adminView.role !== "all" && u.role !== adminView.role) return false;
     if (adminView.search && !`${u.namaLengkap} ${u.email}`.toLowerCase().includes(adminView.search)) return false;
     return true;
-  });
+  }).sort((a, b) => String(a.namaLengkap || "").localeCompare(String(b.namaLengkap || ""), "id", { sensitivity: "base" }));
   if (!rows.length) {
     usersTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-mono text-xs">Tidak ada pengguna yang cocok.</td></tr>`;
     return;
