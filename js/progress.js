@@ -26,6 +26,16 @@ export const BAB_LIST = [
   { id: "bab5", label: "5. Kesimpulan & Praktik", anchor: "ringkasan" }
 ];
 
+export const BAB1_CHECK_IDS = ["ct1", "ct2", "ct3", "ct4"];
+
+export function areBab1ChecksAnswered(p = getProgress()) {
+  return BAB1_CHECK_IDS.every(id => p.checkAnswers[id] || p.checks[id]);
+}
+
+export function isBabComplete(p, babId) {
+  return Boolean(p.materi[babId] && (babId !== "bab1" || areBab1ChecksAnswered(p)));
+}
+
 export const CASE_META = {
   case1: { title: "Kasus 1: Antrean Loket Kantin", short: "Antrean Kantin", type: "Queue" },
   case2: { title: "Kasus 2: Undo Teks Editor", short: "Undo Editor", type: "Stack" },
@@ -424,6 +434,19 @@ export function markCheck(checkId) {
   const p = getProgress(uid);
   let xp = 0;
   if (!p.checks[checkId]) {
+    p.checks[checkId] = nowIso();
+    xp = grantXp(p, CHECK_XP, `Cek pemahaman ${checkId}`, `check-${checkId}`);
+  }
+  commit(p, uid);
+  return xp;
+}
+
+export function recordCheckAnswer(checkId, answer, correct = false) {
+  const uid = activeUid();
+  const p = getProgress(uid);
+  p.checkAnswers[checkId] = answer;
+  let xp = 0;
+  if (correct && !p.checks[checkId]) {
     p.checks[checkId] = nowIso();
     xp = grantXp(p, CHECK_XP, `Cek pemahaman ${checkId}`, `check-${checkId}`);
   }

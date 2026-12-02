@@ -1,11 +1,14 @@
 /**
  * RUANG LOGIKA — Modul Materi Interaktif (js/materi.js)
- * Tandai bab selesai dibaca, cek pemahaman 4 pilar Berpikir Komputasional,
+ * Tandai bab selesai, cek pemahaman 4 pilar Berpikir Komputasional,
  * daftar isi dengan progres & penanda bab aktif, serta pengayaan Tree & Graph.
  * Pengembang: Yusuf Nurul Huda
  */
 
-import { computeState, markMateri, markCheck, BAB_LIST } from "./progress.js";
+import {
+  computeState, markMateri, markCheck, recordCheckAnswer, BAB_LIST,
+  BAB1_CHECK_IDS, areBab1ChecksAnswered, isBabComplete
+} from "./progress.js";
 import { getProgress, escapeHtml } from "./store.js";
 import { formatDateTime } from "./ui.js";
 
@@ -19,25 +22,37 @@ function renderBabButtons() {
   document.querySelectorAll("[data-mark-bab]").forEach(btn => {
     const bab = btn.dataset.markBab;
     const dark = btn.dataset.dark === "1";
-    const doneAt = p.materi[bab];
+    const doneAt = isBabComplete(p, bab) ? p.materi[bab] : null;
     const status = document.querySelector(`[data-bab-status="${bab}"]`);
+    const waitingForChecks = bab === "bab1" && !areBab1ChecksAnswered(p);
+    btn.disabled = waitingForChecks;
+    if (waitingForChecks) {
+      const answered = BAB1_CHECK_IDS.filter(id => p.checkAnswers[id] || p.checks[id]).length;
+      btn.className = "px-4 py-2 rounded-lg bg-surface-container text-on-surface-variant border border-outline-variant/40 font-headline-md text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-not-allowed opacity-70";
+      btn.innerHTML = `<span class="material-symbols-outlined text-base">quiz</span><span>Jawab Cek Pemahaman (${answered}/4)</span>`;
+      btn.title = "Jawab semua cek pemahaman Bab 1 untuk membuka Bab 2";
+      if (status) {
+        status.innerHTML = `<span class="material-symbols-outlined text-sm text-tertiary-fixed-dim">quiz</span><span>Jawab semua 4 cek pemahaman (boleh benar atau salah) untuk membuka Bab 2.</span>`;
+      }
+      return;
+    }
     if (doneAt) {
       btn.className = dark
         ? "px-4 py-2 rounded-lg bg-white/10 text-white border border-white/20 font-headline-md text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer hover:bg-white/20"
         : "px-4 py-2 rounded-lg bg-secondary-container text-on-secondary-container border border-secondary/30 font-headline-md text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-95";
-      btn.innerHTML = `<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">check_circle</span><span>Sudah Dibaca</span>`;
-      btn.title = "Klik untuk membatalkan tanda selesai";
+      btn.innerHTML = `<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">check_circle</span><span>Bab Selesai</span>`;
+      btn.title = "Klik untuk membatalkan status selesai";
       if (status) {
-        status.innerHTML = `<span class="material-symbols-outlined text-sm ${dark ? "text-tertiary-fixed-dim" : "text-secondary"}">verified</span><span>Bab ini tercatat selesai dibaca pada ${escapeHtml(formatDateTime(doneAt))}.</span>`;
+        status.innerHTML = `<span class="material-symbols-outlined text-sm ${dark ? "text-tertiary-fixed-dim" : "text-secondary"}">verified</span><span>Bab ini ditandai selesai pada ${escapeHtml(formatDateTime(doneAt))}.</span>`;
       }
     } else {
       btn.className = dark
         ? "px-4 py-2 rounded-lg bg-tertiary-fixed-dim text-on-tertiary-fixed font-headline-md text-xs font-bold shadow-sm hover:brightness-105 transition flex items-center justify-center gap-1.5 cursor-pointer"
         : "px-4 py-2 rounded-lg bg-secondary text-on-secondary font-headline-md text-xs font-bold shadow-sm hover:bg-secondary/90 transition flex items-center justify-center gap-1.5 cursor-pointer";
-      btn.innerHTML = `<span class="material-symbols-outlined text-base">task_alt</span><span>Tandai Selesai Dibaca</span>`;
+      btn.innerHTML = `<span class="material-symbols-outlined text-base">task_alt</span><span>Tandai Bab Selesai</span>`;
       btn.title = "";
       if (status) {
-        status.innerHTML = `<span class="material-symbols-outlined text-sm ${dark ? "text-tertiary-fixed-dim" : "text-secondary"}">menu_book</span><span>Sudah selesai membaca bab ini? Tandai agar progresmu tercatat.</span>`;
+        status.innerHTML = `<span class="material-symbols-outlined text-sm ${dark ? "text-tertiary-fixed-dim" : "text-secondary"}">menu_book</span><span>Sudah mempelajari bab ini? Tandai selesai agar progresmu tercatat.</span>`;
       }
     }
   });
@@ -47,7 +62,7 @@ function initBabButtons() {
   document.querySelectorAll("[data-mark-bab]").forEach(btn => {
     btn.addEventListener("click", () => {
       const bab = btn.dataset.markBab;
-      const already = Boolean(getProgress().materi[bab]);
+      const already = isBabComplete(getProgress(), bab);
       if (already) {
         markMateri(bab, false);
         if (window.showAppToast) window.showAppToast("Tanda selesai dibatalkan. Bab dapat ditandai ulang kapan saja.", "info");
@@ -81,7 +96,7 @@ function showFeedback(card, ok, text) {
   fb.textContent = text;
 }
 
-function renderCheckCard(card, solved) {
+function renderCheckCard(card, solved, answer = "") {
   const badge = card.querySelector("[data-check-badge]");
   if (solved) {
     card.querySelectorAll("[data-option]").forEach(btn => {
@@ -92,9 +107,17 @@ function renderCheckCard(card, solved) {
       badge.className = "font-label-md text-[10px] px-2 py-0.5 rounded-full bg-secondary text-on-secondary font-bold shrink-0";
       badge.textContent = "DIKUASAI ✓";
     }
-  } else if (badge) {
-    badge.className = "font-label-md text-[10px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-bold shrink-0";
-    badge.textContent = "BELUM DICEK";
+  } else {
+    card.querySelectorAll("[data-option]").forEach(btn => {
+      setOptionStyle(btn, btn.dataset.option === answer ? "wrong" : "idle");
+    });
+    if (answer) {
+      showFeedback(card, false, `Jawabanmu sudah tercatat. Petunjuk: ${card.dataset.hint}`);
+    }
+    if (badge) {
+      badge.className = `font-label-md text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${answer ? "bg-tertiary-fixed text-on-tertiary-fixed" : "bg-surface-container text-on-surface-variant"}`;
+      badge.textContent = answer ? "SUDAH DIJAWAB" : "BELUM DICEK";
+    }
   }
 }
 
@@ -107,24 +130,20 @@ function initChecks() {
   document.querySelectorAll("[data-check-card]").forEach(card => {
     const id = card.dataset.checkCard;
     card.querySelectorAll("[data-option]").forEach(btn => { btn.dataset.idleClass = btn.className; });
-    renderCheckCard(card, Boolean(p.checks[id]));
+    renderCheckCard(card, Boolean(p.checks[id]), p.checkAnswers[id] || "");
     card.querySelectorAll("[data-option]").forEach(btn => {
       btn.addEventListener("click", () => {
         if (id === "tree" && isPengayaanLocked()) return;
         const solved = Boolean(getProgress().checks[id]);
+        if (solved) return;
         const correct = btn.dataset.option === card.dataset.correct;
+        const xp = recordCheckAnswer(id, btn.dataset.option, correct);
         if (correct) {
-          renderCheckCard(card, true);
-          if (!solved) {
-            const xp = markCheck(id);
-            if (window.showAppToast) window.showAppToast(`Jawaban tepat! Pemahamanmu tercatat${xp ? ` • +${xp} XP` : ""}`, "success", "psychology");
-          }
+          renderCheckCard(card, true, btn.dataset.option);
+          if (window.showAppToast) window.showAppToast(`Jawaban tepat! Pemahamanmu tercatat${xp ? ` • +${xp} XP` : ""}`, "success", "psychology");
         } else {
-          card.querySelectorAll("[data-option]").forEach(b => {
-            if (b === btn) setOptionStyle(b, "wrong");
-            else if (!(solved && b.dataset.option === card.dataset.correct)) setOptionStyle(b, "idle");
-          });
-          showFeedback(card, false, `Belum tepat. Petunjuk: ${card.dataset.hint}`);
+          renderCheckCard(card, false, btn.dataset.option);
+          if (window.showAppToast) window.showAppToast("Jawabanmu sudah tercatat. Coba pahami petunjuknya sebelum lanjut.", "info", "quiz");
         }
       });
     });
@@ -133,10 +152,11 @@ function initChecks() {
 
 function renderPilarProgress() {
   const p = getProgress();
-  const count = ["ct1", "ct2", "ct3", "ct4"].filter(c => p.checks[c]).length;
+  const count = BAB1_CHECK_IDS.filter(c => p.checks[c]).length;
+  const answered = BAB1_CHECK_IDS.filter(c => p.checkAnswers[c] || p.checks[c]).length;
   const el = document.getElementById("bk-pilar-progress");
   if (el) {
-    el.textContent = `${count}/4 Pilar Dikuasai`;
+    el.textContent = `${answered}/4 Dijawab • ${count}/4 Dikuasai`;
     el.className = `font-label-md text-[10px] px-2.5 py-0.5 rounded-full font-bold ${count === 4 ? "bg-secondary text-on-secondary" : "bg-secondary-container text-on-secondary-container"}`;
   }
 }
@@ -152,7 +172,7 @@ function tocRoot() {
 function renderToc() {
   const p = getProgress();
   const root = tocRoot();
-  const done = BAB_LIST.filter(b => p.materi[b.id]).length;
+  const done = BAB_LIST.filter(b => isBabComplete(p, b.id)).length;
   const text = document.getElementById("materi-toc-progress-text");
   const bar = document.getElementById("materi-toc-progress-bar");
   if (text) text.textContent = `${done}/${BAB_LIST.length} Bab`;
@@ -163,7 +183,7 @@ function renderToc() {
     const link = root.querySelector(`a[href="#${b.anchor}"]`);
     if (!link) return;
     let icon = link.querySelector("[data-toc-check]");
-    if (p.materi[b.id]) {
+    if (isBabComplete(p, b.id)) {
       if (!icon) {
         icon = document.createElement("span");
         icon.setAttribute("data-toc-check", "");

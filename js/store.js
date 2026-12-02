@@ -425,6 +425,7 @@ export function emptyProgress() {
     version: 1,
     materi: {},
     checks: {},
+    checkAnswers: {},
     lab: {
       stack: { push: 0, pop: 0, peek: 0, overflow: 0, underflow: 0 },
       queue: { enqueue: 0, dequeue: 0, check: 0, overflow: 0, underflow: 0 }
@@ -448,6 +449,7 @@ function normalizeProgress(p) {
     ...p,
     materi: { ...(p.materi || {}) },
     checks: { ...(p.checks || {}) },
+    checkAnswers: { ...(p.checkAnswers || {}) },
     lab: {
       stack: { ...base.lab.stack, ...((p.lab || {}).stack || {}) },
       queue: { ...base.lab.queue, ...((p.lab || {}).queue || {}) }
@@ -522,6 +524,7 @@ export function mergeProgress(targetRaw, sourceRaw, mode = "sum") {
 
   Object.entries(g.materi).forEach(([k, v]) => { if (!t.materi[k]) t.materi[k] = v; });
   Object.entries(g.checks).forEach(([k, v]) => { if (!t.checks[k]) t.checks[k] = v; });
+  Object.entries(g.checkAnswers).forEach(([k, v]) => { if (!t.checkAnswers[k]) t.checkAnswers[k] = v; });
   ["stack", "queue"].forEach(m => {
     Object.entries(g.lab[m]).forEach(([op, n]) => { t.lab[m][op] = combine(t.lab[m][op], n); });
   });
@@ -565,8 +568,8 @@ export function progressFingerprint(raw) {
     if (v && typeof v === "object") return Object.keys(v).sort().reduce((o, k) => { o[k] = stable(v[k]); return o; }, {});
     return v;
   };
-  const { materi, checks, lab, lkpd, challenges, attemptsLog, xpLog, days, bookmarks } = p;
-  return JSON.stringify(stable({ materi, checks, lab, lkpd, challenges, attemptsLog, xpLog, days, bookmarks }));
+  const { materi, checks, checkAnswers, lab, lkpd, challenges, attemptsLog, xpLog, days, bookmarks } = p;
+  return JSON.stringify(stable({ materi, checks, checkAnswers, lab, lkpd, challenges, attemptsLog, xpLog, days, bookmarks }));
 }
 
 /** Gabungkan progres belajar tamu ke akun yang baru login/daftar. */

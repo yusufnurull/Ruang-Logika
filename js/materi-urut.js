@@ -5,7 +5,7 @@
  * Pengembang: Yusuf Nurul Huda
  */
 
-import { BAB_LIST } from "./progress.js";
+import { BAB_LIST, isBabComplete } from "./progress.js";
 import { getProgress } from "./store.js";
 
 const NAMES = {
@@ -21,8 +21,8 @@ let lockedBefore = null;
 function lockState() {
   const p = getProgress();
   return BAB_LIST.map((bab, i) => {
-    const pending = BAB_LIST.slice(0, i).find(b => !p.materi[b.id]);
-    return { bab, index: i, locked: !p.materi[bab.id] && Boolean(pending), waitFor: pending || null };
+    const pending = BAB_LIST.slice(0, i).find(b => !isBabComplete(p, b.id));
+    return { bab, index: i, locked: Boolean(pending), waitFor: pending || null };
   });
 }
 
@@ -40,7 +40,7 @@ function noteHtml(item, dark) {
       <div class="flex flex-col gap-1 flex-1">
         <span class="font-label-md text-[11px] uppercase tracking-wider font-bold ${muted}">Bab ${no} • Terkunci</span>
         <h2 class="font-headline-lg text-lg font-bold ${title}">${NAMES[item.bab.id] || item.bab.label}</h2>
-        <p class="font-body-sm text-sm ${muted}">Selesaikan <b>Bab ${prevNo}</b> dulu: baca sampai akhir, lalu klik <b>Tandai Selesai Dibaca</b>.</p>
+        <p class="font-body-sm text-sm ${muted}">Selesaikan <b>Bab ${prevNo}</b> dulu${item.waitFor.id === "bab1" ? " dengan menjawab semua cek pemahaman" : ""}, lalu klik <b>Tandai Bab Selesai</b>.</p>
       </div>
       <a href="#${item.waitFor.anchor}" class="self-start sm:self-center inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg ${dark ? "bg-tertiary-fixed-dim text-on-tertiary-fixed" : "bg-primary text-on-primary"} font-headline-md text-xs font-bold shrink-0">
         <span class="material-symbols-outlined text-base">arrow_upward</span>Ke Bab ${prevNo}
@@ -53,7 +53,7 @@ function apply() {
   const chip = document.getElementById("materi-read-chip");
   if (chip) {
     const p = getProgress();
-    chip.textContent = `${BAB_LIST.filter(b => p.materi[b.id]).length}/${BAB_LIST.length} Bab dibaca`;
+    chip.textContent = `${BAB_LIST.filter(b => isBabComplete(p, b.id)).length}/${BAB_LIST.length} Bab selesai`;
   }
   const tocText = document.getElementById("materi-toc-progress-text");
   const tocRoot = (tocText && tocText.closest(".bg-surface-container-lowest")) || document;
