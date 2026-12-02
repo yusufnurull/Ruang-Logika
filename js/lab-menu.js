@@ -12,12 +12,12 @@ const LABS = {
   stack: {
     no: 1, icon: "layers", title: "Simulasi Stack (LIFO)",
     desc: "Tumpuk data dengan PUSH, ambil dengan POP, intip puncaknya dengan PEEK, lalu amati saat tumpukan penuh atau kosong.",
-    header: "Simulasi Stack (LIFO)", headerDesc: "Masukkan nilai, lalu coba PUSH, POP, dan PEEK. Selesaikan 4 misi Stack di bawah layar."
+    header: "Simulasi Stack (LIFO)", headerDesc: "Masukkan nilai, lalu coba PUSH, POP, dan PEEK. Selesaikan 4 misi Stack di bawah simulator."
   },
   queue: {
     no: 2, icon: "view_week", title: "Simulasi Queue (FIFO)",
     desc: "Masukkan data ke belakang antrean dengan ENQUEUE, layani dari depan dengan DEQUEUE, dan periksa posisi FRONT serta REAR.",
-    header: "Simulasi Queue (FIFO)", headerDesc: "Masukkan nilai, lalu coba ENQUEUE, DEQUEUE, dan cek FRONT/REAR. Selesaikan 4 misi Queue."
+    header: "Simulasi Queue (FIFO)", headerDesc: "Masukkan nilai, lalu coba ENQUEUE, DEQUEUE, dan cek FRONT/REAR. Selesaikan 4 misi Queue di bawah simulator."
   },
   lkpd: {
     no: 3, icon: "edit_note", title: "Misi & LKPD Virtual",

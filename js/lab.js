@@ -194,6 +194,7 @@ export function switchLabMode(mode) {
   );
 
   renderLabState();
+  window.dispatchEvent(new CustomEvent("rl:lab-mode", { detail: { mode } }));
 }
 
 /**

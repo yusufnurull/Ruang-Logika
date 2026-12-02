@@ -9,6 +9,7 @@ import { computeState, saveLkpd } from "./progress.js";
 import { getProgress, getSession, escapeHtml } from "./store.js";
 import { formatDateTime } from "./ui.js";
 import { syncLearningProgress } from "./db.js";
+import { LabEngine } from "./lab.js";
 
 const MIN_CHARS = 15;
 
@@ -36,6 +37,23 @@ function renderMissions() {
   const queueList = document.getElementById("lab-missions-queue");
   if (stackList) stackList.innerHTML = state.stackMissions.map(missionItem).join("");
   if (queueList) queueList.innerHTML = state.queueMissions.map(missionItem).join("");
+
+  const activeMissions = LabEngine.currentMode === "queue" ? state.queueMissions : state.stackMissions;
+  const heading = document.getElementById("lab-sim-mission-heading");
+  const description = document.getElementById("lab-sim-mission-description");
+  const simCount = document.getElementById("lab-sim-mission-count");
+  const simBar = document.getElementById("lab-sim-mission-bar");
+  const simList = document.getElementById("lab-sim-missions");
+  const done = activeMissions.filter(m => m.done).length;
+  if (heading) heading.textContent = LabEngine.currentMode === "queue" ? "4 Misi Queue (FIFO)" : "4 Misi Stack (LIFO)";
+  if (description) description.textContent = "Selesaikan misi dengan mencoba operasi pada simulator. Progres tersimpan otomatis.";
+  if (simCount) {
+    simCount.textContent = `${done}/${activeMissions.length} Misi`;
+    simCount.className = `font-label-md text-[10px] px-2.5 py-1 rounded-full font-bold w-fit ${done === activeMissions.length ? "bg-secondary text-on-secondary" : "bg-secondary-container text-on-secondary-container"}`;
+  }
+  if (simBar) simBar.style.width = `${Math.round((done / activeMissions.length) * 100)}%`;
+  if (simList) simList.innerHTML = activeMissions.map(missionItem).join("");
+
   const count = document.getElementById("lab-mission-count");
   if (count) {
     count.textContent = `${state.labDone}/${state.labTotal} Misi`;
@@ -149,6 +167,7 @@ function init() {
     renderMissions();
     renderLkpdStatus();
   });
+  window.addEventListener("rl:lab-mode", renderMissions);
 }
 
 init();
