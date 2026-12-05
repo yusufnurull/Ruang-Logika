@@ -1,20 +1,42 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Ruang Logika
 
-# Run and deploy your AI Studio app
+### Proyek UAS Mata Kuliah Teknologi Pembelajaran
 
-This contains everything you need to run your app locally.
+**Ruang Logika** adalah e-modul interaktif untuk membantu siswa kelas X SMA mempelajari Informatika, khususnya materi **Struktur Data dan Algoritma**. Materi disajikan melalui penjelasan, simulasi, kuis, dan tantangan agar siswa dapat belajar konsep sekaligus mencoba penerapannya.
 
-View your app in AI Studio: https://ai.studio/apps/042c0d9e-ade8-4c42-8513-0e57a44e5d7a
+## Tentang Proyek
 
-## Run Locally
+Proyek ini dikembangkan sebagai bagian dari **Ujian Akhir Semester (UAS) mata kuliah Teknologi Pembelajaran**. Ruang Logika dirancang sebagai media pembelajaran digital yang mendorong siswa belajar secara bertahap, aktif, dan mandiri.
 
-**Prerequisites:**  Node.js
+## Fitur Pembelajaran
 
+- **Peta Belajar** untuk melihat perjalanan dan tahapan belajar.
+- **Materi interaktif** mengenai Struktur Data dan Algoritma.
+- **Laboratorium virtual** untuk mencoba simulasi Stack dan Queue.
+- **Tantangan kasus** untuk melatih pemecahan masalah.
+- **Kuis dan evaluasi** untuk membantu siswa mengecek pemahaman.
+- **Progres belajar** untuk melihat perkembangan aktivitas dan capaian.
+- **Dashboard** untuk siswa, guru, dan admin.
+- **Login akun** dengan email atau Google pada konfigurasi yang mendukung Firebase.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Teknologi
+
+Website ini dibuat menggunakan HTML, CSS, dan JavaScript. Firebase digunakan untuk mendukung autentikasi dan penyimpanan/sinkronisasi data pembelajaran. Ketersediaan fitur akun dan cloud bergantung pada konfigurasi aplikasi.
+
+## Menjalankan Proyek
+
+Pastikan Node.js dan npm sudah terpasang, lalu jalankan perintah berikut di folder proyek:
+
+```bash
+npm install
+npm run dev
+```
+
+Buka alamat lokal yang ditampilkan di terminal.
+
+## Pengembang
+
+- **Nama:** Yusuf Nurul Huda
+- **NIM:** K3524038
+- **Program Studi:** Pendidikan Teknik Informatika
+- **Mata Kuliah:** Teknologi Pembelajaran
